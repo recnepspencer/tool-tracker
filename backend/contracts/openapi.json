@@ -224,6 +224,18 @@
               }
             ],
             "title": "Serial Number"
+          },
+          "unit_code": {
+            "anyOf": [
+              {
+                "maxLength": 12,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Code"
           }
         },
         "required": [
@@ -400,6 +412,10 @@
             "title": "Requestable",
             "type": "boolean"
           },
+          "requires_unit_code": {
+            "title": "Requires Unit Code",
+            "type": "boolean"
+          },
           "responsible_warehouse_id": {
             "format": "uuid",
             "title": "Responsible Warehouse Id",
@@ -449,6 +465,17 @@
             ],
             "title": "Unavailable Reason"
           },
+          "unit_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Code"
+          },
           "warehouse_id": {
             "anyOf": [
               {
@@ -476,6 +503,8 @@
         "required": [
           "id",
           "serial_number",
+          "unit_code",
+          "requires_unit_code",
           "acquisition_date",
           "acquisition_cost",
           "notes",
@@ -1959,6 +1988,31 @@
             "title": "Proposed By Name",
             "type": "string"
           },
+          "receipt_photo_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Photo Id"
+          },
+          "receipt_verification": {
+            "enum": [
+              "",
+              "code",
+              "photo"
+            ],
+            "title": "Receipt Verification",
+            "type": "string"
+          },
+          "requires_unit_code": {
+            "title": "Requires Unit Code",
+            "type": "boolean"
+          },
           "resolution_note": {
             "title": "Resolution Note",
             "type": "string"
@@ -2049,7 +2103,10 @@
           "photo_ids",
           "source_warehouse_id",
           "destination_name",
-          "proposed_by_name"
+          "proposed_by_name",
+          "requires_unit_code",
+          "receipt_verification",
+          "receipt_photo_id"
         ],
         "title": "HandoffView",
         "type": "object"
@@ -3116,6 +3173,11 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "requires_unit_code": {
+            "default": false,
+            "title": "Requires Unit Code",
+            "type": "boolean"
           }
         },
         "required": [
@@ -3188,6 +3250,11 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "requires_unit_code": {
+            "default": false,
+            "title": "Requires Unit Code",
+            "type": "boolean"
           }
         },
         "required": [
@@ -3238,6 +3305,10 @@
             "title": "Registrable",
             "type": "boolean"
           },
+          "requires_unit_code": {
+            "title": "Requires Unit Code",
+            "type": "boolean"
+          },
           "revision": {
             "title": "Revision",
             "type": "integer"
@@ -3249,6 +3320,7 @@
           "name",
           "manufacturer",
           "model_number",
+          "requires_unit_code",
           "archived_at",
           "revision",
           "registrable"
@@ -3942,6 +4014,52 @@
         "title": "ReauthVerifyPasswordContract",
         "type": "object"
       },
+      "ReceiptInput": {
+        "additionalProperties": false,
+        "description": "An accepted coded tool names its code, or carries a photo that shows it.",
+        "properties": {
+          "expected_revision": {
+            "minimum": 1,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Note",
+            "type": "string"
+          },
+          "photo_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Id"
+          },
+          "unit_code": {
+            "anyOf": [
+              {
+                "maxLength": 12,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Code"
+          }
+        },
+        "required": [
+          "expected_revision"
+        ],
+        "title": "ReceiptInput",
+        "type": "object"
+      },
       "ReconciliationInput": {
         "additionalProperties": false,
         "properties": {
@@ -4429,6 +4547,18 @@
             "format": "uuid",
             "title": "Tool Model Id",
             "type": "string"
+          },
+          "unit_code": {
+            "anyOf": [
+              {
+                "maxLength": 12,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Code"
           },
           "warehouse_id": {
             "format": "uuid",
@@ -7005,7 +7135,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NoteInput"
+                "$ref": "#/components/schemas/ReceiptInput"
               }
             }
           },
@@ -8938,6 +9068,16 @@
                 }
               ],
               "title": "Holder Membership Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "unit_code",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Unit Code",
+              "type": "string"
             }
           }
         ],

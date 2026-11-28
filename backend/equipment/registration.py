@@ -15,6 +15,7 @@ from .asset_creation import create_asset_at_warehouse
 from .asset_details import ASSET_DETAIL_FIELDS, assign_asset_details
 from .events import asset_event_metadata
 from .models import ToolAsset, ToolCategory, ToolModel, ToolRegistrationPolicy
+from .unit_codes import set_unit_code
 
 
 def registration_allowed(member, *, lock=False):
@@ -115,12 +116,14 @@ def register_asset(identity, company_id, data):
         company=member.company, tool_model=model, warehouse=warehouse, registered_by=member
     )
     assign_asset_details(asset, data)
+    set_unit_code(asset, data.unit_code, required=model.requires_unit_code)
     asset.registration_key = data.request_key
     asset.registration_fingerprint = fingerprint
     asset.registration_photo = photo
     asset.save(
         update_fields=[
             *ASSET_DETAIL_FIELDS,
+            "unit_code",
             "registration_key",
             "registration_photo",
             "registration_fingerprint",

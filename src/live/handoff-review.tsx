@@ -1,4 +1,7 @@
 import type { Model } from './client';
+import { photoSrc } from './tool-status';
+import { ReceiptProofFields, useReceiptProof } from './receipt-proof';
+import { useCompany } from './session';
 import { Button, OverlayDialog, TextAreaField } from './kit';
 import { useQueueDecision, useQueuePermissions } from './operations-state';
 import type { QueueEntry } from './queue-groups';
@@ -30,7 +33,9 @@ export function HandoffReviewDialog({
   toolName: string;
   onClose(): void;
 }) {
+  const c = useCompany();
   const decision = useQueueDecision();
+  const proof = useReceiptProof(c.company_id);
   const permissions = useQueuePermissions();
   const { receiving, cancelling, voidAllowed } = permissions.handoff(handoff, asset);
   const withdraw = !!pickupRequest && permissions.request(pickupRequest).withdraw;
@@ -41,9 +46,17 @@ export function HandoffReviewDialog({
       decision.setError(`Add a note saying why you're stopping this ${noun}.`);
       return;
     }
-    void decision.decideHandoff(handoff, action, onClose);
+    const coded = action === 'accept' && handoff.requires_unit_code;
+    void decision.decideHandoff(handoff, action, onClose, coded ? proof.body : undefined);
   };
   const status = entry?.status || handoffOutcomes[handoff.status];
+  const receipt =
+    handoff.receipt_verification === 'photo'
+      ? 'Accepted by photo. Check that it shows this tool’s code.'
+      : handoff.receipt_verification === 'code'
+        ? 'Accepted with the code on the tool.'
+        : '';
+  const receiptPhoto = photoSrc(c.company_id, handoff.receipt_photo_id, 'display');
   return (
     <OverlayDialog
       label={`Review ${toolName}`}
@@ -57,6 +70,12 @@ export function HandoffReviewDialog({
         {status && <p className="queue-dialog-status">{status}</p>}
         {handoff.note && <p className="queue-row__note">“{handoff.note}”</p>}
         {handoff.resolution_note && <p className="queue-row__note">“{handoff.resolution_note}”</p>}
+        {receipt && <p className="queue-dialog-status">{receipt}</p>}
+        {receiptPhoto && (
+          <a className="receipt-photo" href={receiptPhoto} target="_blank" rel="noreferrer">
+            <img src={receiptPhoto} alt={`Photo taken when the ${toolName} was accepted`} loading="lazy" />
+          </a>
+        )}
       </div>
       {(receiving || cancelling || voidAllowed || withdraw) && (
         <TextAreaField
@@ -68,6 +87,7 @@ export function HandoffReviewDialog({
           maxLength={2000}
         />
       )}
+      {receiving && handoff.requires_unit_code && <ReceiptProofFields proof={proof} disabled={decision.busy} />}
       {decision.error && (
         <p className="form-error" role="alert">
           {decision.error}
@@ -101,7 +121,10 @@ export function HandoffReviewDialog({
             <Button variant="secondary" disabled={decision.busy} onClick={() => decide('decline')}>
               Decline
             </Button>
-            <Button disabled={decision.busy} onClick={() => decide('accept')}>
+            <Button
+              disabled={decision.busy || (handoff.requires_unit_code && !proof.ready)}
+              onClick={() => decide('accept')}
+            >
               {decision.busy ? 'Saving…' : isReturn ? 'Accept return' : 'Accept'}
             </Button>
           </>

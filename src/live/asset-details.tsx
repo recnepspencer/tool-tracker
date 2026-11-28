@@ -8,6 +8,19 @@ export function AssetDetailsFields({ asset }: { asset?: Model<'AssetView'> }) {
   const priceId = useId();
   return (
     <FieldGroup>
+      <Field
+        label="Code"
+        name="unit_code"
+        defaultValue={asset?.unit_code ?? ''}
+        hint={asset?.requires_unit_code ? 'On the tool’s label' : 'Optional. Made for you when the model carries codes'}
+        placeholder="e.g. F8NE"
+        maxLength={12}
+        pattern="[A-Za-z0-9][A-Za-z0-9\-]{1,11}"
+        title="2 to 12 letters, numbers or dashes"
+        autoCapitalize="characters"
+        autoComplete="off"
+        spellCheck={false}
+      />
       <Field label="Serial number" name="serial" defaultValue={asset?.serial_number ?? ''} maxLength={120} />
       <FieldShell label="Purchase price" htmlFor={priceId}>
         <div className="field-control-row field-control-row--prefixed">
@@ -36,6 +49,7 @@ export function AssetDetailsFields({ asset }: { asset?: Model<'AssetView'> }) {
 
 export function assetDetailsInput(form: FormData) {
   return {
+    unit_code: text(form, 'unit_code').toUpperCase() || null,
     serial_number: text(form, 'serial') || null,
     acquisition_cost: text(form, 'price') || null,
     acquisition_date: text(form, 'purchased') || null,

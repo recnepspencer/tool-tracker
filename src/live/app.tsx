@@ -28,6 +28,8 @@ const JobsPage = lazy(() => import('./jobs').then((m) => ({ default: m.JobsPage 
 const CatalogPage = lazy(() => import('./catalog').then((m) => ({ default: m.CatalogPage })));
 const SettingsPage = lazy(() => import('./settings').then((m) => ({ default: m.SettingsPage })));
 const ActivityPage = lazy(() => import('./activity').then((m) => ({ default: m.ActivityPage })));
+const LabelsPage = lazy(() => import('./unit-code-pages').then((m) => ({ default: m.LabelsPage })));
+const CodeLookup = lazy(() => import('./unit-code-pages').then((m) => ({ default: m.CodeLookup })));
 const DirectoryPage = lazy(() => import('./directory').then((m) => ({ default: m.DirectoryPage })));
 
 function RequireAccount() {
@@ -112,6 +114,10 @@ export function App() {
                   <Route path=":assetId" element={<ToolSheet />} />
                 </Route>
                 <Route path="operations" element={<OperationsPage />} />
+                <Route path="code/:code" element={<CodeLookup />} />
+              </Route>
+              <Route element={<Permit capabilities={['tools.manage']} />}>
+                <Route path="labels" element={<LabelsPage />} />
               </Route>
               <Route element={<Permit capabilities={['jobs.read']} />}>
                 <Route path="jobs" element={<JobsPage />} />

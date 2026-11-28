@@ -46,6 +46,7 @@ export function useCatalogPageState() {
           name: model.name,
           manufacturer: model.manufacturer,
           model_number: model.model_number,
+          requires_unit_code: model.requires_unit_code,
           archived: value,
         },
       })

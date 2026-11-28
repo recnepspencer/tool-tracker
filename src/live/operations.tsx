@@ -23,7 +23,11 @@ export function OperationsPage() {
   const act = (entry: QueueEntry, action: QueueAction) => {
     if (action === 'approve' || action === 'reject' || action === 'withdraw') {
       if (entry.request) void quick.decideRequest(entry.request, action);
-    } else if (entry.handoff) void quick.decideHandoff(entry.handoff, action);
+    } else if (entry.handoff) {
+      // A coded tool is accepted in the review dialog, where its code is asked for.
+      if (action === 'accept' && entry.handoff.requires_unit_code) queue.openReview(entry.key);
+      else void quick.decideHandoff(entry.handoff, action);
+    }
   };
   const ask = (entry: QueueEntry) => (
     <AskRow
@@ -113,7 +117,12 @@ export function OperationsPage() {
         ) : queue.historyEntries.length ? (
           <QueueSection title="History" quiet>
             {queue.historyEntries.map((entry) => (
-              <HistoryRow key={entry.key} entry={entry} photo={photo(entry.assetId)} />
+              <HistoryRow
+                key={entry.key}
+                entry={entry}
+                photo={photo(entry.assetId)}
+                receiptPhoto={photoSrc(queue.c.company_id, entry.handoff?.receipt_photo_id, 'display')}
+              />
             ))}
           </QueueSection>
         ) : (

@@ -145,7 +145,16 @@ export function LinkRow({
 }
 
 /** A past decision: what was asked, how it ended, and the note left with it. */
-export function HistoryRow({ entry, photo }: { entry: HistoryEntry; photo: string | null }) {
+/** A past decision. `receiptPhoto` is the photo a receiver gave in place of the tool's code. */
+export function HistoryRow({
+  entry,
+  photo,
+  receiptPhoto,
+}: {
+  entry: HistoryEntry;
+  photo: string | null;
+  receiptPhoto?: string | null;
+}) {
   return (
     <li className="queue-row">
       <div className="queue-row__open queue-row__open--static">
@@ -157,6 +166,11 @@ export function HistoryRow({ entry, photo }: { entry: HistoryEntry; photo: strin
             <>
               <span className="queue-row__status">{entry.outcome}</span>
               <time dateTime={entry.at}>{formatStamp(entry.at)}</time>
+              {receiptPhoto && (
+                <a className="text-link" href={receiptPhoto} target="_blank" rel="noreferrer">
+                  View photo
+                </a>
+              )}
             </>
           }
         />

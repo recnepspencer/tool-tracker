@@ -18,6 +18,8 @@ router = Router(tags=["tools"])
 class AssetView(Schema):
     id: UUID
     serial_number: str | None
+    unit_code: str | None
+    requires_unit_code: bool
     acquisition_date: date | None
     acquisition_cost: str | None
     notes: str
@@ -106,6 +108,7 @@ def browse_tools(
     search: str = "",
     warehouse_id: UUID | None = None,
     holder_membership_id: UUID | None = None,
+    unit_code: str = "",
 ):
     return list_assets(
         current_identity(request),
@@ -115,6 +118,7 @@ def browse_tools(
         search=search,
         warehouse_id=warehouse_id,
         holder_membership_id=holder_membership_id,
+        unit_code=unit_code,
     )
 
 

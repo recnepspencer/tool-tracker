@@ -240,9 +240,15 @@ export function queueHistory(
   limit = 50,
 ): HistoryEntry[] {
   const entries: HistoryEntry[] = [];
+  // A pickup accepted by photo is told by its handoff, which holds the photo to check.
+  const photoPickups = new Set(
+    handoffs
+      .filter((handoff) => handoff.receipt_verification === 'photo' && handoff.tool_request_id)
+      .map((handoff) => handoff.tool_request_id),
+  );
   for (const request of requests) {
     const outcome = requestOutcomes[request.status];
-    if (!outcome) continue;
+    if (!outcome || photoPickups.has(request.id)) continue;
     const tool = names.tool(request.asset_id);
     const from = request.source_warehouse_id ? names.warehouse(request.source_warehouse_id) : 'its holder';
     entries.push({
@@ -258,14 +264,15 @@ export function queueHistory(
   }
   for (const handoff of handoffs) {
     const outcome = handoffOutcomes[handoff.status];
-    if (!outcome || handoff.tool_request_id) continue;
+    const byPhoto = handoff.receipt_verification === 'photo';
+    if (!outcome || (handoff.tool_request_id && !byPhoto)) continue;
     const tool = names.tool(handoff.asset_id);
     entries.push({
       key: `handoff:${handoff.id}`,
       assetId: handoff.asset_id,
       toolName: tool,
       title: `${handoff.proposed_by_name} sent the ${tool} to ${handoff.destination_name}`,
-      outcome,
+      outcome: byPhoto ? 'Accepted by photo' : outcome,
       note: handoff.resolution_note,
       at: handoff.resolved_at ?? handoff.proposed_at,
       handoff,

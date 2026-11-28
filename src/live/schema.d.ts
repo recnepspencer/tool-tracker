@@ -1497,6 +1497,8 @@ export interface components {
       notes: string;
       /** Serial Number */
       serial_number?: string | null;
+      /** Unit Code */
+      unit_code?: string | null;
     };
     /** AssetView */
     AssetView: {
@@ -1554,6 +1556,8 @@ export interface components {
       registration_photo_id: string | null;
       /** Requestable */
       requestable: boolean;
+      /** Requires Unit Code */
+      requires_unit_code: boolean;
       /**
        * Responsible Warehouse Id
        * Format: uuid
@@ -1577,6 +1581,8 @@ export interface components {
       tool_model_id: string;
       /** Unavailable Reason */
       unavailable_reason: string | null;
+      /** Unit Code */
+      unit_code: string | null;
       /** Warehouse Id */
       warehouse_id: string | null;
       /** Warehouse Name */
@@ -2104,6 +2110,15 @@ export interface components {
       proposed_by_id: string;
       /** Proposed By Name */
       proposed_by_name: string;
+      /** Receipt Photo Id */
+      receipt_photo_id: string | null;
+      /**
+       * Receipt Verification
+       * @enum {string}
+       */
+      receipt_verification: '' | 'code' | 'photo';
+      /** Requires Unit Code */
+      requires_unit_code: boolean;
       /** Resolution Note */
       resolution_note: string;
       /** Resolved At */
@@ -2541,6 +2556,11 @@ export interface components {
       model_number: string;
       /** Name */
       name: string;
+      /**
+       * Requires Unit Code
+       * @default false
+       */
+      requires_unit_code: boolean;
     };
     /** ModelPage */
     ModelPage: {
@@ -2575,6 +2595,11 @@ export interface components {
       model_number: string;
       /** Name */
       name: string;
+      /**
+       * Requires Unit Code
+       * @default false
+       */
+      requires_unit_code: boolean;
     };
     /** ModelView */
     ModelView: {
@@ -2598,6 +2623,8 @@ export interface components {
       name: string;
       /** Registrable */
       registrable: boolean;
+      /** Requires Unit Code */
+      requires_unit_code: boolean;
       /** Revision */
       revision: number;
     };
@@ -2884,6 +2911,23 @@ export interface components {
       /** Password */
       password: string;
     };
+    /**
+     * ReceiptInput
+     * @description An accepted coded tool names its code, or carries a photo that shows it.
+     */
+    ReceiptInput: {
+      /** Expected Revision */
+      expected_revision: number;
+      /**
+       * Note
+       * @default
+       */
+      note: string;
+      /** Photo Id */
+      photo_id?: string | null;
+      /** Unit Code */
+      unit_code?: string | null;
+    };
     /** ReconciliationInput */
     ReconciliationInput: {
       /** Duplicate Of Id */
@@ -3053,6 +3097,8 @@ export interface components {
        * Format: uuid
        */
       tool_model_id: string;
+      /** Unit Code */
+      unit_code?: string | null;
       /**
        * Warehouse Id
        * Format: uuid
@@ -4364,7 +4410,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['NoteInput'];
+        'application/json': components['schemas']['ReceiptInput'];
       };
     };
     responses: {
@@ -5275,6 +5321,7 @@ export interface operations {
         search?: string;
         warehouse_id?: string | null;
         holder_membership_id?: string | null;
+        unit_code?: string;
       };
       header?: never;
       path: {

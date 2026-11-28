@@ -8,7 +8,7 @@ from django.db.models import Prefetch
 from django.http import HttpRequest
 from django.views.decorators.csrf import csrf_protect
 from ninja import Query, Router, Schema, Status
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from companies.access import capabilities, require_member
 from config.contracts import CommandInput, PageInput, RevisionInput, paginate
@@ -17,6 +17,7 @@ from . import catalog, registration
 from .api import AssetView
 from .models import ToolCategory, ToolModel, Warehouse, WarehouseRoleGrant
 from .queries import asset_view, assets_with_availability
+from .unit_codes import normalize_unit_code
 
 router = Router(tags=["equipment catalog"])
 
@@ -101,6 +102,7 @@ class ModelInput(CommandInput):
     name: str = Field(min_length=1, max_length=200)
     manufacturer: str = Field(default="", max_length=120)
     model_number: str = Field(default="", max_length=120)
+    requires_unit_code: bool = False
 
 
 class ModelUpdate(ModelInput):
@@ -114,6 +116,7 @@ class ModelView(Schema):
     name: str
     manufacturer: str
     model_number: str
+    requires_unit_code: bool
     archived_at: datetime | None
     revision: int
     registrable: bool
@@ -133,6 +136,12 @@ class AssetDetailsInput(CommandInput):
     acquisition_date: date | None = None
     acquisition_cost: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
     notes: str = Field(default="", max_length=4000)
+    unit_code: str | None = Field(default=None, max_length=12)
+
+    @field_validator("unit_code")
+    @classmethod
+    def unit_code_format(cls, value):
+        return normalize_unit_code(value)
 
 
 class RegistrationInput(AssetDetailsInput):
