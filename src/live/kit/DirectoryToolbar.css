@@ -40,7 +40,44 @@
 .directory-toolbar__trailing > * {
   width: 100%;
 }
+/* With a view switch the row reads like the Inventory: the switch at the left, as wide as its
+   labels, and the search and filter together at the right. */
+.directory-toolbar--switched {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.directory-toolbar--switched > .field--search {
+  justify-self: end;
+  width: min(100%, var(--space-320));
+}
+/* With no filter after it, the search runs to the right edge. */
+.directory-toolbar--switched > .field--search:last-child {
+  grid-column: 2 / -1;
+}
+.directory-toolbar__leading {
+  min-width: 0;
+}
+.directory-toolbar__leading > .segmented {
+  display: inline-flex;
+}
+.directory-toolbar .directory-toolbar__leading > .segmented > * {
+  flex: 0 0 auto;
+  padding-inline: var(--space-22);
+}
 @media (max-width: 840px) {
+  .directory-toolbar--switched > .field--search {
+    justify-self: stretch;
+    width: auto;
+  }
+  .directory-toolbar__leading {
+    grid-column: 1 / -1;
+  }
+  .directory-toolbar__leading > .segmented {
+    display: flex;
+  }
+  .directory-toolbar .directory-toolbar__leading > .segmented > * {
+    flex: 1 1 0;
+    padding-inline: var(--space-12);
+  }
   .directory-toolbar {
     align-items: stretch;
     grid-template-columns: minmax(0, 1fr) auto;

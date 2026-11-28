@@ -258,19 +258,14 @@
   color: var(--ink);
   height: var(--space-46);
 }
+/* The action's form is part of the sheet: a rule above it, no box of its own. */
 .experience .worker-detail-sheet .detail-action-panel {
-  background: var(--card);
+  background: transparent;
   border: 0;
   border-top: var(--space-1) solid var(--border);
   border-radius: 0;
   margin: var(--space-18) 0 var(--space-22);
   padding: var(--space-18) 0 0;
-}
-.experience .worker-detail-sheet .detail-action-panel--transfer {
-  background: var(--card-2);
-  border-top: 0;
-  margin-top: var(--space-18);
-  padding: var(--space-18) var(--space-16) var(--space-4);
 }
 .experience .worker-detail-sheet .detail-section-heading h3 {
   font-size: var(--space-22);
@@ -279,10 +274,10 @@
   height: var(--space-54);
 }
 .experience .worker-detail-sheet .transfer-submit-button:disabled {
-  background: var(--card);
+  background: var(--field);
   border-color: var(--border);
   box-shadow: none;
-  color: var(--dim);
+  color: var(--muted);
 }
 .experience .transfer-submit-note {
   color: var(--dim);
