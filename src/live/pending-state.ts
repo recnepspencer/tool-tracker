@@ -4,6 +4,7 @@ import { api, result, type Model } from './client';
 import { useCommandForm } from './command-state';
 import { collect, useReferences } from './data';
 import { useListLocation } from './list-location';
+import { useReceiptProof } from './receipt-proof';
 import { useCompany } from './session';
 import { text } from './ui';
 
@@ -26,6 +27,8 @@ export interface PendingItem {
   asset: Asset | undefined;
   requestedAt: string;
   actions: PendingAction[];
+  /** Accepting needs the code on the tool, or a photo that shows it. */
+  requiresCode: boolean;
 }
 
 export const pendingActionLabel: Record<PendingAction, string> = {
@@ -147,6 +150,7 @@ export function usePendingMovements() {
       asset: tool,
       requestedAt: h.proposed_at,
       actions,
+      requiresCode: h.requires_unit_code,
     };
   };
   const fromRequest = (r: ToolRequest): PendingItem => {
@@ -169,6 +173,7 @@ export function usePendingMovements() {
       asset: tool,
       requestedAt: r.requested_at,
       actions,
+      requiresCode: false,
     };
   };
 
@@ -195,10 +200,11 @@ export function usePendingMovements() {
   };
 }
 
-/** Decision state for the review sheet: the inspection gate and the command form. */
+/** Decision state for the review sheet: the inspection or code gate and the command form. */
 export function usePendingDecision(item: PendingItem, onDone: () => void) {
   const c = useCompany();
   const [inspected, setInspected] = useState(false);
+  const proof = useReceiptProof(c.company_id);
   const chosen = useRef<PendingAction | null>(null);
   const form = useCommandForm(async (data) => {
     const action = chosen.current;
@@ -207,12 +213,13 @@ export function usePendingDecision(item: PendingItem, onDone: () => void) {
     if (action === 'void' && !note) throw new Error('Add a reason before voiding this transfer.');
     const body = { expected_revision: item.revision, note };
     if (item.source === 'handoff') {
+      const receipt = action === 'accept' && item.requiresCode ? await proof.body() : {};
       return result(
         await api.POST('/api/companies/{company_id}/handoffs/{handoff_id}/{action}', {
           params: {
             path: { ...c.path, handoff_id: item.id, action: action as 'accept' | 'decline' | 'cancel' | 'void' },
           },
-          body,
+          body: { ...body, ...receipt },
         }),
       );
     }
@@ -226,6 +233,9 @@ export function usePendingDecision(item: PendingItem, onDone: () => void) {
   return {
     ...form,
     inspected,
+    proof,
+    /** Whether Accept is unlocked: the tool's code or photo, or the inspection tick. */
+    acceptReady: item.requiresCode ? proof.ready : inspected,
     toggleInspected: () => setInspected((current) => !current),
     submit: (event: FormEvent<HTMLFormElement>) => {
       const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;

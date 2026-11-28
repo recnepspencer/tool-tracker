@@ -70,12 +70,23 @@ class CustodyHandoff(CompanyRecord):
         related_name="handoffs_resolved",
     )
     resolution_note = models.TextField(blank=True)
+    # How the receiver proved which unit arrived: its code, or a photo a manager can check.
+    receipt_verification = models.CharField(max_length=8, blank=True, default="")
+    receipt_photo = models.ForeignKey(
+        "evidence.StoredFile", null=True, on_delete=models.PROTECT, related_name="+"
+    )
     revision = models.PositiveIntegerField(default=1)
 
     class Meta(CompanyRecord.Meta):
         constraints = [
             *CompanyRecord.Meta.constraints,
             ScopedForeignKey(field="asset", name="handoff_asset_company"),
+            ScopedForeignKey(field="receipt_photo", name="handoff_receipt_photo_company"),
+            models.CheckConstraint(
+                condition=Q(receipt_verification__in=["", "code", "photo"])
+                & (Q(receipt_photo__isnull=True) | Q(receipt_verification="photo")),
+                name="handoff_receipt_verification_valid",
+            ),
             ScopedForeignKey(
                 field="source_custody", scope=("company", "asset"), name="handoff_source_asset"
             ),

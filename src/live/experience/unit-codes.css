@@ -1,0 +1,244 @@
+/* Confirming a coded tool on receipt. */
+.experience .receipt-proof {
+  display: grid;
+  gap: var(--space-10);
+  margin-top: var(--space-18);
+}
+.experience .receipt-proof__lead {
+  display: grid;
+  gap: var(--space-3);
+}
+.experience .receipt-proof__lead strong {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}
+.experience .receipt-proof__lead span,
+.experience .receipt-proof__note {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+.experience .receipt-proof__scan {
+  align-items: center;
+  appearance: none;
+  background: var(--field);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-button);
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  font-weight: var(--weight-medium);
+  gap: var(--space-8);
+  justify-content: center;
+  min-height: var(--space-48);
+  width: 100%;
+}
+.experience .receipt-proof__scan svg {
+  height: var(--space-18);
+  width: var(--space-18);
+}
+.experience .receipt-proof__scan:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.experience .receipt-proof__scan:focus-visible {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+.experience .receipt-proof .field-control {
+  font-family: var(--font-mono);
+  letter-spacing: var(--tracking-eyebrow);
+}
+
+/* The camera view covers everything, including the sheet that opened it. */
+.experience .code-scanner {
+  background: #000;
+  color: #fff;
+  inset: 0;
+  position: fixed;
+  z-index: var(--z-95);
+}
+.experience .code-scanner__video {
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+.experience .code-scanner__frame {
+  border: var(--space-3) solid #fff;
+  border-radius: var(--radius-panel);
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 45%);
+  height: min(62vw, var(--space-280));
+  left: 50%;
+  position: absolute;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  width: min(62vw, var(--space-280));
+}
+.experience .code-scanner__hint {
+  bottom: calc(env(safe-area-inset-bottom) + var(--space-40));
+  font-size: var(--text-base);
+  left: var(--space-24);
+  line-height: var(--leading-snug);
+  margin: 0;
+  position: absolute;
+  right: var(--space-24);
+  text-align: center;
+}
+.experience .code-scanner__close {
+  align-items: center;
+  appearance: none;
+  background: rgb(0 0 0 / 55%);
+  border: 0;
+  border-radius: var(--radius-full);
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  height: var(--space-44);
+  justify-content: center;
+  position: absolute;
+  right: var(--space-16);
+  top: calc(env(safe-area-inset-top) + var(--space-16));
+  width: var(--space-44);
+}
+.experience .code-scanner__close:focus-visible {
+  outline: var(--focus-ring-width) solid #fff;
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* A tool's code in its record. */
+.experience .unit-code-card {
+  align-items: center;
+  background: var(--card);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-panel);
+  display: flex;
+  gap: var(--space-14);
+  margin: var(--space-16) 0 0;
+  padding: var(--space-12);
+}
+.experience .unit-code-card__qr {
+  border-radius: var(--radius-xs);
+  flex: 0 0 var(--space-78);
+  height: var(--space-78);
+  width: var(--space-78);
+}
+.experience .unit-code-card__text {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.experience .unit-code-card__text span {
+  color: var(--dim);
+  font: var(--font-mono-xs);
+  text-transform: uppercase;
+}
+.experience .unit-code-card__text strong {
+  font-family: var(--font-mono);
+  font-size: var(--text-3xl);
+  letter-spacing: var(--tracking-eyebrow);
+}
+
+/* The label sheet. */
+.experience .label-sheet__toolbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  justify-content: space-between;
+  margin-bottom: var(--space-20);
+}
+.experience .label-sheet__toolbar p {
+  color: var(--muted);
+  margin: 0;
+}
+.experience .label-sheet__grid {
+  display: grid;
+  gap: var(--space-12);
+  grid-template-columns: repeat(auto-fill, minmax(var(--space-240), 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.experience .tool-label {
+  align-items: center;
+  background: #fff;
+  border: var(--border-width) dashed #999;
+  border-radius: var(--radius-sm);
+  break-inside: avoid;
+  color: #000;
+  display: flex;
+  gap: var(--space-10);
+  padding: var(--space-10);
+}
+.experience .tool-label__qr {
+  flex: 0 0 var(--space-86);
+  height: var(--space-86);
+  width: var(--space-86);
+}
+.experience .tool-label__text {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.experience .tool-label__code {
+  font-family: var(--font-mono);
+  font-size: var(--text-4xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-eyebrow);
+  line-height: 1;
+}
+.experience .tool-label__name,
+.experience .tool-label__company {
+  font-size: var(--text-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.experience .tool-label__company {
+  color: #555;
+}
+@media print {
+  /* Only the labels reach the paper. */
+  body * {
+    visibility: hidden;
+  }
+  .label-sheet__grid,
+  .label-sheet__grid * {
+    visibility: visible;
+  }
+  .experience .label-sheet__grid {
+    gap: 4mm;
+    grid-template-columns: repeat(3, 1fr);
+    left: 0;
+    position: absolute;
+    top: 0;
+    width: 100%;
+  }
+  .experience .tool-label {
+    border-color: #bbb;
+  }
+}
+
+/* The photo a receiver took in place of the code, for a manager to check. */
+.experience .receipt-photo {
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-panel);
+  display: block;
+  margin-top: var(--space-10);
+  overflow: hidden;
+}
+.experience .receipt-photo img {
+  display: block;
+  max-height: var(--space-280);
+  object-fit: contain;
+  width: 100%;
+}
+.experience .queue-row__meta .text-link {
+  align-self: baseline;
+  font-size: inherit;
+  line-height: inherit;
+  margin-left: var(--space-6);
+  min-height: 0;
+  padding: 0;
+}

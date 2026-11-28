@@ -52,7 +52,15 @@ def unavailable_reason(asset):
 
 
 def list_assets(
-    identity, company_id, *, limit, offset, search="", warehouse_id=None, holder_membership_id=None
+    identity,
+    company_id,
+    *,
+    limit,
+    offset,
+    search="",
+    warehouse_id=None,
+    holder_membership_id=None,
+    unit_code="",
 ):
     member = require_member(identity, company_id, "tools.read")
     sensitive = "tools.manage" in capabilities(member)
@@ -60,11 +68,14 @@ def list_assets(
     if search:
         text = search[:200]
         query = query.filter(
-            (Q(serial_number__icontains=text) if sensitive else Q())
+            (Q(serial_number__icontains=text) | Q(unit_code__iexact=text) if sensitive else Q())
             | Q(tool_model__name__icontains=text)
             | Q(tool_model__manufacturer__icontains=text)
             | Q(tool_model__model_number__icontains=text)
         )
+    if unit_code:
+        # Whoever is holding the tool can read its label, so anyone may look a code up.
+        query = query.filter(unit_code=unit_code.strip().upper()[:12])
     if warehouse_id:
         query = query.filter(warehouse_id=warehouse_id)
     if holder_membership_id:
@@ -73,16 +84,23 @@ def list_assets(
         query.order_by("tool_model__name", "registered_at", "id")[offset : offset + limit + 1]
     )
     return {
-        "items": [asset_view(asset, sensitive=sensitive) for asset in rows[:limit]],
+        "items": [
+            asset_view(asset, sensitive=sensitive, viewer_id=member.pk) for asset in rows[:limit]
+        ],
         "next_offset": offset + limit if len(rows) > limit else None,
     }
 
 
-def asset_view(asset, *, sensitive=False):
+def asset_view(asset, *, sensitive=False, viewer_id=None):
     reason = unavailable_reason(asset)
+    # A receiver proves the unit by reading its label, so only managers and the
+    # current holder are shown the code.
+    shows_code = sensitive or (viewer_id is not None and asset.holder_membership_id == viewer_id)
     return {
         "id": asset.id,
         "serial_number": asset.serial_number if sensitive else None,
+        "unit_code": asset.unit_code if shows_code else None,
+        "requires_unit_code": asset.tool_model.requires_unit_code,
         "acquisition_date": asset.acquisition_date if sensitive else None,
         "acquisition_cost": format(asset.acquisition_cost, ".2f")
         if sensitive and asset.acquisition_cost is not None

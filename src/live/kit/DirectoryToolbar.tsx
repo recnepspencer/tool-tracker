@@ -16,6 +16,7 @@ export function DirectoryToolbar<T extends string>({
   activeFilter,
   onFilterChange,
   filterLabel = 'Directory filter',
+  leading,
   trailing,
 }: {
   searchLabel: string;
@@ -26,10 +27,13 @@ export function DirectoryToolbar<T extends string>({
   activeFilter?: T;
   onFilterChange?(value: T): void;
   filterLabel?: string;
+  /** The page's view switch. On a desktop it shares the row, with the search at the right edge. */
+  leading?: ReactNode;
   trailing?: ReactNode;
 }) {
   return (
-    <div className="directory-toolbar">
+    <div className={leading ? 'directory-toolbar directory-toolbar--switched' : 'directory-toolbar'}>
+      {leading ? <div className="directory-toolbar__leading">{leading}</div> : null}
       <SearchField
         compact
         label={searchLabel}

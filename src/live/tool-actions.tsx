@@ -88,7 +88,7 @@ function PanelHeading({ title, onClose }: { title: string; onClose(): void }) {
         <h3>{title}</h3>
       </div>
       <button type="button" className="text-button" onClick={onClose}>
-        Close
+        Cancel
       </button>
     </div>
   );

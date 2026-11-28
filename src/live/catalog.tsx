@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useCatalogPageState, type CatalogPageState } from './catalog-state';
 import { api, type Model } from './client';
 import {
@@ -11,6 +12,7 @@ import {
   PageHeading,
   RecordList,
   SelectField,
+  Switch,
   UndoToast,
 } from './kit';
 import { CommandError, CommandForm } from './settings-command';
@@ -39,20 +41,6 @@ export function CatalogPage() {
           ) : undefined
         }
       />
-      <div className="operations-tabs segmented" role="tablist" aria-label="Catalog">
-        {(['models', 'categories'] as const).map((value) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={view === value}
-            className={view === value ? 'operations-tab operations-tab--active' : 'operations-tab'}
-            onClick={() => view !== value && state.setView(value)}
-          >
-            {value === 'models' ? 'Models' : 'Categories'}
-          </button>
-        ))}
-      </div>
       {categoriesView ? <CategoryDirectory state={state} /> : <ModelDirectory state={state} />}
       {!state.selected && !state.selectedCategory && <CommandError error={state.archive.error} />}
       {state.undo && (
@@ -63,6 +51,25 @@ export function CatalogPage() {
           onDismiss={state.dismissUndo}
         />
       )}
+    </div>
+  );
+}
+
+/** Models or categories: the switch that leads the catalog's toolbar. */
+function CatalogViews({ state }: { state: CatalogPageState }) {
+  return (
+    <div className="segmented" role="tablist" aria-label="Catalog">
+      {(['models', 'categories'] as const).map((value) => (
+        <button
+          key={value}
+          type="button"
+          role="tab"
+          aria-selected={state.view === value}
+          onClick={() => state.view !== value && state.setView(value)}
+        >
+          {value === 'models' ? 'Models' : 'Categories'}
+        </button>
+      ))}
     </div>
   );
 }
@@ -82,6 +89,7 @@ function ModelDirectory({ state }: { state: CatalogPageState }) {
         <ErrorState message="The tool catalog could not be refreshed." onRetry={() => void models.refetch()} />
       )}
       <DirectoryToolbar
+        leading={<CatalogViews state={state} />}
         searchLabel="Search models"
         searchPlaceholder="Search models…"
         search={state.search}
@@ -127,12 +135,21 @@ function ModelDirectory({ state }: { state: CatalogPageState }) {
 function CategoryDirectory({ state }: { state: CatalogPageState }) {
   const { c, categories, categoryRows, archived, selectedCategory } = state;
   const manages = c.can('catalog.manage');
-  if (categories.isPending && !categories.data) return <LoadingState label="Loading categories…" />;
   if (!categories.data)
-    return <ErrorState message="Tool categories could not be loaded." onRetry={() => void categories.refetch()} />;
+    return (
+      <>
+        <CatalogViews state={state} />
+        {categories.isPending ? (
+          <LoadingState label="Loading categories…" />
+        ) : (
+          <ErrorState message="Tool categories could not be loaded." onRetry={() => void categories.refetch()} />
+        )}
+      </>
+    );
   return (
     <>
       <DirectoryToolbar
+        leading={<CatalogViews state={state} />}
         searchLabel="Search categories"
         searchPlaceholder="Search categories…"
         search={state.search}
@@ -263,6 +280,7 @@ function ModelDialog({ model, state }: { model?: ToolModel; state: CatalogPageSt
               name: text(form, 'name'),
               manufacturer: text(form, 'manufacturer'),
               model_number: text(form, 'number'),
+              requires_unit_code: form.get('coded') === 'on',
             };
             return model
               ? api.POST('/api/companies/{company_id}/tool-models/{model_id}/update', {
@@ -298,6 +316,17 @@ function ModelDialog({ model, state }: { model?: ToolModel; state: CatalogPageSt
               maxLength={120}
             />
           </FieldGroup>
+          <Switch
+            name="coded"
+            defaultChecked={model?.requires_unit_code ?? false}
+            label="Each unit carries a code"
+            description="Every unit gets its own short code and QR label. Whoever receives one must scan it, type the code, or photograph it."
+          />
+          {model?.requires_unit_code && (
+            <Link className="text-link" to={`/app/labels?model=${model.id}`}>
+              Print labels for this model
+            </Link>
+          )}
         </CommandForm>
       ) : (
         model && (

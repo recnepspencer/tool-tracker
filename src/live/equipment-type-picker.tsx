@@ -54,7 +54,13 @@ export function EquipmentTypePicker({ defaultValue = '', name = 'model' }: { def
         result(
           await api.POST('/api/companies/{company_id}/tool-models', {
             params: { path: c.path },
-            body: { category_id: categoryId, name: typeName.trim(), manufacturer: '', model_number: '' },
+            body: {
+              category_id: categoryId,
+              name: typeName.trim(),
+              manufacturer: '',
+              model_number: '',
+              requires_unit_code: false,
+            },
           }),
         );
       await refs.models.refetch();

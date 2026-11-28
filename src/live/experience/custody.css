@@ -336,9 +336,9 @@
 }
 .experience .worker-pending-review-sheet {
   align-self: flex-end;
-  background: var(--card-2);
-  border: var(--border-width) solid var(--border-strong);
-  border-radius: var(--space-32) var(--space-32) var(--space-46) var(--space-46);
+  background: var(--sheet-bg);
+  border: 0;
+  border-radius: var(--radius-group) var(--radius-group) 0 0;
   box-shadow: var(--elevation-field-sheet);
   display: flex;
   flex-direction: column;
@@ -370,9 +370,9 @@
   align-items: center;
   display: flex;
   gap: var(--space-12);
-  justify-content: space-between;
+  /* Clear of the close button in the sheet's corner. */
+  padding-right: var(--space-44);
 }
-.experience .worker-pending-review-heading time,
 .experience .worker-pending-review-tag {
   color: var(--dim);
   font: var(--font-mono-xs);
@@ -481,11 +481,11 @@
   outline-offset: var(--focus-ring-offset);
 }
 .experience .worker-pending-review-footer {
-  background: linear-gradient(180deg, transparent, var(--card-2) 30%);
+  background: linear-gradient(180deg, transparent, var(--sheet-bg) 30%);
   display: grid;
   flex: 0 0 auto;
   gap: var(--space-9);
-  padding: var(--space-16) var(--space-20) var(--space-46);
+  padding: var(--space-16) var(--space-20) calc(env(safe-area-inset-bottom) + var(--space-24));
 }
 .experience .worker-pending-review-footer .worker-primary-button--compact {
   font-size: var(--text-lg);

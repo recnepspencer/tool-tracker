@@ -8,7 +8,7 @@ from django.db.models import Q
 from django.http import HttpRequest
 from django.views.decorators.csrf import csrf_protect
 from ninja import Query, Router, Schema, Status
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 
 from companies.access import capabilities, require_member
 from config.contracts import CommandInput, PageInput, RevisionInput, paginate
@@ -26,6 +26,7 @@ from .models import (
     WarehouseRoleGrant,
 )
 from .queries import asset_view, assets_with_availability
+from .unit_codes import receipt_requires_code
 
 router = Router(tags=["equipment operations"])
 
@@ -36,6 +37,19 @@ class NoteInput(RevisionInput):
 
 class ReasonInput(RevisionInput):
     note: str = Field(min_length=1, max_length=2000)
+
+
+class ReceiptInput(NoteInput):
+    """An accepted coded tool names its code, or carries a photo that shows it."""
+
+    unit_code: str | None = Field(default=None, max_length=12)
+    photo_id: UUID | None = None
+
+    @field_validator("unit_code")
+    @classmethod
+    def unit_code_format(cls, value):
+        # A misread label is a mismatch for the command to report, not a malformed request.
+        return (value or "").upper() or None
 
 
 class HandoffInput(RevisionInput):
@@ -65,6 +79,13 @@ class HandoffView(Schema):
     source_warehouse_id: UUID | None
     destination_name: str
     proposed_by_name: str
+    requires_unit_code: bool
+    receipt_verification: Literal["", "code", "photo"]
+    receipt_photo_id: UUID | None
+
+    @staticmethod
+    def resolve_requires_unit_code(obj):
+        return receipt_requires_code(obj.asset)
 
     @staticmethod
     def resolve_source_warehouse_id(obj):
@@ -341,7 +362,7 @@ def asset_detail(request: HttpRequest, company_id: UUID, asset_id: UUID):
     asset = assets_with_availability(company_id).filter(pk=asset_id).first()
     if asset is None:
         raise not_found("Tool not found.")
-    return asset_view(asset, sensitive="tools.manage" in capabilities(member))
+    return asset_view(asset, sensitive="tools.manage" in capabilities(member), viewer_id=member.pk)
 
 
 def requests_list(
@@ -402,7 +423,7 @@ def handoff_resolve(
     company_id: UUID,
     handoff_id: UUID,
     action: Literal["accept", "decline", "cancel", "void"],
-    data: NoteInput,
+    data: ReceiptInput,
 ):
     return handoffs.resolve_handoff(current_identity(request), company_id, handoff_id, action, data)
 
@@ -417,6 +438,7 @@ def handoffs_list(
 ):
     member = require_member(current_identity(request), company_id, "tools.read")
     query = CustodyHandoff.objects.filter(company_id=company_id).select_related(
+        "asset__tool_model",
         "source_custody",
         "destination_membership__person",
         "destination_warehouse",

@@ -7,6 +7,7 @@ import { CustodyTimeline, ToolReports } from './tool-history';
 import { ToolFacts, custodianName, custodyCaveat } from './tool-detail-facts';
 import { WorkerActionPanel, WorkerToolActions, WorkerToolNotices } from './tool-actions';
 import { ToolDrawerActions, ToolDrawerDialog } from './tool-management';
+import { UnitCodeCard } from './unit-code-pages';
 import { toolPermissions, useToolDetailState, type ToolDetailState } from './tools-state';
 import './experience/tool-detail-live.css';
 
@@ -71,6 +72,7 @@ function WorkerToolContent({ state, asset: t }: { state: ToolDetailState; asset:
       ) : (
         <WorkerToolActions state={state} asset={t} permissions={permissions} />
       )}
+      <UnitCodeCard asset={t} />
       <ToolFacts asset={t} companyId={c.company_id} className="detail-facts" />
       <ToolReports state={state} manages={permissions.manages} onMarkFound={(id) => setAction(`found:${id}`)} />
       <CustodyTimeline state={state} />
@@ -166,6 +168,7 @@ function DrawerContent({ state, asset: t }: { state: ToolDetailState; asset: Mod
       )}
 
       <ToolDrawerActions state={state} asset={t} permissions={permissions} />
+      <UnitCodeCard asset={t} />
       <ToolFacts asset={t} companyId={c.company_id} className="inventory-drawer__facts" custody={false} />
       <ToolReports state={state} manages={permissions.manages} onMarkFound={(id) => setAction(`found:${id}`)} />
       <CustodyTimeline state={state} />

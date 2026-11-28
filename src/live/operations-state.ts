@@ -302,12 +302,18 @@ export function useQueueDecision() {
           }),
         onDone,
       ),
-    decideHandoff: (handoff: Handoff, action: HandoffAction, onDone?: () => void) =>
+    /** `receipt` supplies the code or photo that accepting a coded tool needs. */
+    decideHandoff: (
+      handoff: Handoff,
+      action: HandoffAction,
+      onDone?: () => void,
+      receipt?: () => Promise<{ unit_code?: string; photo_id?: string }>,
+    ) =>
       run(
-        () =>
+        async () =>
           api.POST('/api/companies/{company_id}/handoffs/{handoff_id}/{action}', {
             params: { path: { ...c.path, handoff_id: handoff.id, action } },
-            body: { expected_revision: handoff.revision, note: note.trim() },
+            body: { expected_revision: handoff.revision, note: note.trim(), ...(receipt ? await receipt() : {}) },
           }),
         onDone,
       ),

@@ -11,6 +11,7 @@ from evidence.files import claim_file
 from .access import active_warehouse, lock_asset, require_warehouse_authority
 from .events import asset_event_metadata
 from .models import AssetIncident, CustodyHandoff, CustodyPeriod, HandoffAttachment, ToolRequest
+from .unit_codes import verify_receipt
 
 
 def current_custody(asset):
@@ -183,6 +184,7 @@ def resolve_handoff(identity, company_id, handoff_id, action, data):
             raise conflict("The source custody has changed.", code="stale_custody")
         if handoff.destination_warehouse_id:
             active_warehouse(company_id, handoff.destination_warehouse_id, lock=True)
+        handoff.receipt_verification, handoff.receipt_photo = verify_receipt(member, asset, data)
         move_custody(
             asset,
             source,
@@ -209,6 +211,8 @@ def resolve_handoff(identity, company_id, handoff_id, action, data):
         company_id,
         f"equipment.handoff.{target}",
         handoff,
-        metadata=asset_event_metadata(asset, resolution_action=action),
+        metadata=asset_event_metadata(
+            asset, resolution_action=action, receipt_verification=handoff.receipt_verification
+        ),
     )
     return handoff

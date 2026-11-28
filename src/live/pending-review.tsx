@@ -10,12 +10,14 @@ import {
   type PendingItem,
 } from './pending-state';
 import { CustodyEvidenceFields } from './photos';
+import { ReceiptProofFields } from './receipt-proof';
 import { useCompany } from './session';
 import { photoSrc } from './tool-status';
 
 /**
  * The demo's `PendingHandoffReviewSheet`. One footer button per allowed
- * decision; Accept stays locked until the receiver confirms the inspection.
+ * decision; Accept stays locked until the receiver confirms the inspection,
+ * or for a coded tool gives the code on it or a photo that shows it.
  * The live decision endpoints take a note but no photo, so the picker is hidden.
  */
 export function PendingHandoffReviewSheet({ item, onClose }: { item: PendingItem; onClose(): void }) {
@@ -54,9 +56,10 @@ export function PendingHandoffReviewSheet({ item, onClose }: { item: PendingItem
             <DirectionIcon aria-hidden="true" className="worker-pending-direction-icon" />
             {pendingDirectionLabel(item)}
           </span>
-          <time dateTime={item.requestedAt}>{formatDateTime(item.requestedAt)}</time>
         </div>
-        <span className="worker-pending-review-status">{pendingStatusLabel(item)}</span>
+        <span className="worker-pending-review-status">
+          {pendingStatusLabel(item)} · <time dateTime={item.requestedAt}>{formatDateTime(item.requestedAt)}</time>
+        </span>
         <div className="worker-pending-review-hero">
           <div className={cx('worker-pending-review-photo', !image && 'tool-photo--empty')}>
             {image ? (
@@ -91,7 +94,10 @@ export function PendingHandoffReviewSheet({ item, onClose }: { item: PendingItem
             showPhoto={false}
           />
         </div>
-        {incoming && item.actions.includes('accept') && (
+        {incoming && item.actions.includes('accept') && item.requiresCode && (
+          <ReceiptProofFields proof={decision.proof} disabled={decision.busy} />
+        )}
+        {incoming && item.actions.includes('accept') && !item.requiresCode && (
           <button
             type="button"
             className={`worker-pending-verification${decision.inspected ? ' worker-pending-verification--checked' : ''}`}
@@ -129,7 +135,7 @@ export function PendingHandoffReviewSheet({ item, onClose }: { item: PendingItem
             className={
               action === 'accept' ? 'worker-primary-button worker-primary-button--compact' : 'worker-secondary-button'
             }
-            disabled={decision.busy || (action === 'accept' && !decision.inspected)}
+            disabled={decision.busy || (action === 'accept' && !decision.acceptReady)}
           >
             {decision.busy ? 'Saving…' : pendingActionLabel[action]}
           </button>
