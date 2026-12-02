@@ -1,0 +1,70 @@
+name: Check the testing server
+
+# Read-only. Prints counts and error types from the testing host, never names or
+# addresses: the repository is public, so its logs are too.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Read counts and recent mail errors
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: testing
+    env:
+      DEPLOY_HOST: ${{ vars.TEST_DEPLOY_HOST }}
+    steps:
+      - name: Configure the pinned deployment connection
+        env:
+          DEPLOY_KEY: ${{ secrets.TEST_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.TEST_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          test -n "$DEPLOY_KEY" && test -n "$KNOWN_HOSTS"
+          [[ "$DEPLOY_HOST" =~ ^[0-9.]+$ ]]
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Read the server
+        run: |
+          ssh -o StrictHostKeyChecking=yes "nelson-deploy@$DEPLOY_HOST" sudo bash -s <<'REMOTE'
+          set -uo pipefail
+          cd /srv/nelson
+          compose=(docker compose --env-file shared/app.env --env-file shared/release.env -f current/deploy/compose.yaml)
+          scrub() { sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/<email>/g'; }
+          echo "== Containers"
+          "${compose[@]}" ps --format '{{.Service}} {{.State}} {{.Status}}'
+          echo "== Mail settings present"
+          for name in BREVO_API_KEY DEFAULT_FROM_EMAIL; do
+            if grep -q "^$name=." shared/integrations.env; then echo "$name set"; else echo "$name MISSING"; fi
+          done
+          echo "== Records"
+          "${compose[@]}" exec -T api python manage.py shell -c '
+          from django.utils import timezone
+          from django.conf import settings
+          from companies.models import Company
+          from accounts.models import SignupCode
+          from cleanforce_identity.models import PlatformUser, PasswordResetTokenRecord
+          from accounts.mail_backends import reserved
+          now = timezone.now()
+          users = list(PlatformUser.objects.values_list("email", "is_active"))
+          print("email backend:", settings.EMAIL_BACKEND)
+          print("companies:", Company.objects.count())
+          print("accounts:", len(users), "active:", sum(1 for _, a in users if a),
+                "with real addresses:", sum(1 for e, _ in users if not reserved(e)))
+          print("signup codes: open", SignupCode.objects.filter(claimed_at=None, revoked_at=None, expires_at__gt=now).count(),
+                "claimed", SignupCode.objects.exclude(claimed_at=None).count(),
+                "expired unused", SignupCode.objects.filter(claimed_at=None, expires_at__lte=now).count())
+          print("password reset links issued:", PasswordResetTokenRecord.objects.count(),
+                "unused:", PasswordResetTokenRecord.objects.filter(consumed_at=None).count())
+          ' </dev/null 2>&1 | scrub
+          echo "== Reset requests in the last 3 days (status codes)"
+          "${compose[@]}" logs --since 72h --no-log-prefix api 2>&1 | grep -E '"POST /api/auth/(recover|reset)' | grep -oE '(recover|reset) HTTP/1.1" [0-9]+' | sort | uniq -c
+          echo "== Mail and server errors in the last 3 days"
+          "${compose[@]}" logs --since 72h --no-log-prefix api 2>&1 \
+            | grep -E 'Error|Exception|Traceback|brevo|Email delivery|" 5[0-9][0-9] ' \
+            | scrub | sed -E 's/^\[[^]]*\] //' | sort | uniq -c | sort -rn | head -40
+          REMOTE
