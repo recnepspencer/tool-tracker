@@ -18,9 +18,6 @@ def coded(world, password_hash, api_client):
     manager = member_in(world.company, password_hash, "manager")
     world.model.requires_unit_code = True
     world.model.save()
-    for asset, code in zip(world.assets, ["F8NE", "K2PM"], strict=True):
-        asset.unit_code = code
-        asset.save()
     return SimpleNamespace(
         world=world,
         worker=api_client,
@@ -60,7 +57,7 @@ def held_by_worker(ctx, asset):
     ).exists()
 
 
-def test_a_coded_tool_is_accepted_only_with_its_own_code(coded):
+def test_a_tool_that_requires_its_code_is_accepted_only_with_its_own_code(coded):
     ctx = coded
     asset = ctx.world.assets[0]
     handoff = offer(ctx, asset)
@@ -103,7 +100,7 @@ def test_a_photo_stands_in_for_an_unreadable_label_and_is_recorded(coded):
     assert held_by_worker(ctx, asset)
 
 
-def test_declining_a_coded_tool_needs_no_code(coded):
+def test_declining_a_tool_that_requires_its_code_needs_no_code(coded):
     ctx = coded
     handoff = offer(ctx, ctx.world.assets[0])
     response = ctx.worker.post(
@@ -177,7 +174,7 @@ def test_registration_generates_a_code_or_keeps_the_one_typed(coded):
     assert malformed.status_code == 400
 
 
-def test_editing_a_tool_changes_its_code_but_cannot_remove_a_required_one(coded):
+def test_editing_a_tool_changes_its_code_but_cannot_remove_it(coded):
     ctx = coded
     asset = ctx.world.assets[0]
     url = f"{ctx.base}/tools/{asset.pk}/update"
@@ -205,13 +202,10 @@ def test_editing_a_tool_changes_its_code_but_cannot_remove_a_required_one(coded)
     assert taken.json()["code"] == "unit_code_taken"
 
 
-def test_turning_codes_on_for_a_model_labels_its_existing_units(world, password_hash):
+def test_requiring_the_code_for_a_model_keeps_the_codes_its_units_have(world, password_hash):
     manager = login_client(member_in(world.company, password_hash, "manager").user)
-    base = f"/api/companies/{world.company.pk}"
-    assert all(asset.unit_code is None for asset in world.assets)
-
     response = manager.post(
-        f"{base}/tool-models/{world.model.pk}/update",
+        f"/api/companies/{world.company.pk}/tool-models/{world.model.pk}/update",
         {
             "expected_revision": world.model.revision,
             "category_id": str(world.model.category_id),
@@ -224,14 +218,40 @@ def test_turning_codes_on_for_a_model_labels_its_existing_units(world, password_
     )
     assert response.status_code == 200, response.content
     assert response.json()["requires_unit_code"] is True
-    codes = list(
-        ToolAsset.objects.filter(tool_model=world.model).values_list("unit_code", flat=True)
-    )
-    assert len(set(codes)) == 2
-    assert all(code and len(code) == 4 for code in codes)
+    codes = ToolAsset.objects.filter(tool_model=world.model).values_list("unit_code", flat=True)
+    assert set(codes) == {"F8NE", "K2PM"}
 
 
-def test_uncoded_tools_are_accepted_as_before(world, password_hash, api_client):
+def test_a_tool_whose_code_is_not_required_gets_one_anyone_can_see_and_search(
+    world, password_hash, api_client
+):
+    manager = login_client(member_in(world.company, password_hash, "manager").user)
+    base = f"/api/companies/{world.company.pk}"
+    registered = manager.post(
+        f"{base}/tools",
+        {
+            "request_key": str(uuid4()),
+            "tool_model_id": str(world.model.pk),
+            "warehouse_id": str(world.warehouse.pk),
+        },
+        content_type=JSON,
+    ).json()
+    code = registered["unit_code"]
+    assert len(code) == 4
+    assert api_client.get(f"{base}/tools/{registered['id']}").json()["unit_code"] == code
+
+    def search():
+        found = api_client.get(f"{base}/tools", {"search": code.lower()}).json()["items"]
+        return [item["id"] for item in found]
+
+    assert search() == [registered["id"]]
+    world.model.requires_unit_code = True
+    world.model.save()
+    assert search() == []
+    assert api_client.get(f"{base}/tools/{registered['id']}").json()["unit_code"] is None
+
+
+def test_tools_whose_code_is_not_required_are_accepted_without_it(world, password_hash, api_client):
     manager = login_client(member_in(world.company, password_hash, "manager").user)
     base = f"/api/companies/{world.company.pk}"
     asset = world.assets[0]

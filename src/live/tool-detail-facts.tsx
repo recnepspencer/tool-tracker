@@ -72,6 +72,7 @@ export function ToolFacts({
       )}
       <Fact label="Origin warehouse">{t.origin_warehouse_name}</Fact>
       <Fact label="Responsible warehouse">{t.responsible_warehouse_name}</Fact>
+      {!t.requires_unit_code && t.unit_code && <Fact label="Code">{t.unit_code}</Fact>}
       {sensitive && <Fact label="Serial">{t.serial_number || 'Not recorded'}</Fact>}
       <Fact label="Condition">
         {conditionLabels[t.serviceability]}

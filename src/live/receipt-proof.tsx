@@ -57,28 +57,31 @@ export function ReceiptProofFields({ proof, disabled = false }: { proof: Receipt
   const [scanning, setScanning] = useState(false);
   const [photoError, setPhotoError] = useState('');
   const typed = normalizeUnitCode(proof.code);
+  const scanned = proof.scanned && !!typed;
   return (
     <div className="receipt-proof">
       <div className="receipt-proof__lead">
         <strong>Confirm the code on this tool</strong>
         <span>Scan its label or type the code. If you can’t, take a photo that shows the code.</span>
       </div>
-      <button type="button" className="receipt-proof__scan" disabled={disabled} onClick={() => setScanning(true)}>
-        <ScanLine aria-hidden="true" />
-        {proof.scanned && typed ? `Scanned ${typed}` : 'Scan label'}
-      </button>
-      <TextField
-        label="Code on the tool"
-        value={proof.code}
-        onChange={proof.setCode}
-        disabled={disabled}
-        maxLength={12}
-        autoCapitalize="characters"
-        autoComplete="off"
-        autoCorrect="off"
-        spellCheck={false}
-        placeholder="e.g. F8NE"
-      />
+      <div className="receipt-proof__code">
+        <TextField
+          label="Code on the tool"
+          value={proof.code}
+          onChange={proof.setCode}
+          disabled={disabled}
+          maxLength={12}
+          autoCapitalize="characters"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder="e.g. F8NE"
+        />
+        <button type="button" className="receipt-proof__scan" disabled={disabled} onClick={() => setScanning(true)}>
+          {scanned ? <Check aria-hidden="true" /> : <ScanLine aria-hidden="true" />}
+          {scanned ? 'Scanned' : 'Scan label'}
+        </button>
+      </div>
       {!typed && (
         <div className={proof.photo ? 'custody-photo-picker custody-photo-picker--selected' : 'custody-photo-picker'}>
           <input

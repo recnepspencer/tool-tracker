@@ -18,6 +18,12 @@
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
 }
+.experience .receipt-proof__code {
+  align-items: stretch;
+  display: grid;
+  gap: var(--space-9);
+  grid-template-columns: minmax(0, 1fr) auto;
+}
 .experience .receipt-proof__scan {
   align-items: center;
   appearance: none;
@@ -32,7 +38,8 @@
   gap: var(--space-8);
   justify-content: center;
   min-height: var(--space-48);
-  width: 100%;
+  padding: 0 var(--space-16);
+  white-space: nowrap;
 }
 .experience .receipt-proof__scan svg {
   height: var(--space-18);

@@ -40,10 +40,11 @@ def world(db, password_hash):
             model_number="2904-20",
         )
         assets = []
-        for _ in range(2):
+        for code in ["F8NE", "K2PM"]:
             asset = ToolAsset.objects.create(
                 company=company,
                 tool_model=model,
+                unit_code=code,
                 registered_by=member,
                 origin_warehouse=warehouse,
                 responsible_warehouse=warehouse,

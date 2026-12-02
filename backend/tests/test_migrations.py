@@ -101,6 +101,36 @@ def test_purchase_details_upgrade_preserves_existing_units_and_custody(password_
         MigrationExecutor(connection).migrate(latest)
 
 
+def test_code_upgrade_fills_in_tools_without_one_and_keeps_the_rest(password_hash):
+    from companies.models import Company
+    from tests.factories import member_in
+
+    executor = MigrationExecutor(connection)
+    latest = executor.loader.graph.leaf_nodes()
+    # The tools are written under the older schema the shared helper knows.
+    written = [("equipment", "0005_registration_retry_fingerprint")]
+    previous = [("equipment", "0012_unit_codes")]
+    try:
+        executor.migrate(written)
+        historical = executor.loader.project_state(written).apps
+        company = Company.objects.create(name="Existing tools")
+        tools = historical_tools(historical, company, member_in(company, password_hash).member)
+        coded, uncoded = tools.assets[:2]
+        executor = MigrationExecutor(connection)
+        executor.migrate(previous)
+        historical = executor.loader.project_state(previous).apps
+        Asset = historical.get_model("equipment", "ToolAsset")
+        Asset.objects.filter(pk=coded.pk).update(unit_code="F8NE")
+        MigrationExecutor(connection).migrate(latest)
+        assert ToolAsset.objects.get(pk=coded.pk).unit_code == "F8NE"
+        filled = ToolAsset.objects.get(pk=uncoded.pk)
+        assert len(filled.unit_code) == 4 and filled.unit_code != "F8NE"
+        assert filled.revision == uncoded.revision
+        call_command("check_database_schema", stdout=StringIO())
+    finally:
+        MigrationExecutor(connection).migrate(latest)
+
+
 def test_company_profile_upgrade_preserves_existing_company_identity():
     executor = MigrationExecutor(connection)
     latest = executor.loader.graph.leaf_nodes()

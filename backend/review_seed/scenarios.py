@@ -136,6 +136,7 @@ def seed_review_scenarios(password):
             id=review_id(f"asset/{tag}"),
             defaults={
                 "tool_model": definition,
+                "unit_code": tag,
                 "origin_warehouse": warehouse,
                 "responsible_warehouse": warehouse,
                 "registered_by": members["manager"],
