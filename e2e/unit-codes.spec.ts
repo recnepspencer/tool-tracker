@@ -1,5 +1,5 @@
-import { expect, type Page } from '@playwright/test';
-import { command, invitedMember, workspace, test } from './support';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { chooseOption, command, invitedMember, workspace, test } from './support';
 
 type Fixture = Awaited<ReturnType<typeof workspace>>;
 const shots = process.env.NELSON_BROWSER_RESULTS ?? 'artifacts/browser-results';
@@ -16,6 +16,19 @@ async function releaseTo(owner: Page, worker: Page, fixture: Fixture, assetId: s
     note: '',
   });
 }
+/** The whole control can be seen and reached as it stands, with nothing covering its top, middle or bottom. */
+async function onScreen(control: Locator) {
+  await expect
+    .poll(() =>
+      control.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return [box.top + 3, box.top + box.height / 2, box.bottom - 3].every((y) =>
+          element.contains(document.elementFromPoint(box.x + box.width / 2, y)),
+        );
+      }),
+    )
+    .toBe(true);
+}
 async function openReview(worker: Page) {
   await worker.goto('/app/mine');
   await worker
@@ -25,14 +38,49 @@ async function openReview(worker: Page) {
   return worker.getByRole('dialog', { name: 'Hammer drill transfer review', exact: true });
 }
 
-test('a coded tool is accepted with its code or a photo, and labels print from the app', async ({ page, browser }) => {
+test('a code that is not required stays a line on the record', async ({ page }) => {
+  const fixture = await workspace(page);
+  const model = (await (await page.request.get(`${fixture.base}/tool-models`)).json()).items[0];
+  const tool = await (await page.request.get(`${fixture.base}/tools/${fixture.asset.id}`)).json();
+  const record = page.getByRole('dialog', { name: 'Hammer drill details', exact: true });
+  const addForm = page.getByRole('dialog', { name: 'Add a tool', exact: true });
+  await page.goto(`/app/tools/${tool.id}`);
+  await expect(record.getByText(tool.unit_code, { exact: true })).toBeVisible();
+  await expect(record.locator('.unit-code-card')).toHaveCount(0);
+  await page.screenshot({ path: `${shots}/unit-codes-not-required.png` });
+  await page.goto('/app/labels');
+  await expect(page.getByText('No tools here need a label', { exact: false })).toBeVisible();
+  await page.goto('/app/tools/new');
+  await chooseOption(addForm, 'Tool model', model.id);
+  await expect(addForm.getByLabel('Code', { exact: true })).toHaveCount(0);
+
+  // Requiring it keeps the code the tool has and brings the label and the add-form field.
+  await command(page.request, `${fixture.base}/tool-models/${model.id}/update`, {
+    expected_revision: model.revision,
+    category_id: model.category_id,
+    name: model.name,
+    manufacturer: model.manufacturer,
+    model_number: model.model_number,
+    requires_unit_code: true,
+  });
+  await page.goto('/app/tools/new');
+  await chooseOption(addForm, 'Tool model', model.id);
+  await expect(addForm.getByLabel('Code', { exact: true })).toBeVisible();
+  await page.screenshot({ path: `${shots}/unit-codes-add.png` });
+  await page.goto(`/app/tools/${tool.id}`);
+  await expect(record.locator('.unit-code-card')).toContainText(tool.unit_code);
+});
+
+test('a tool that requires its code is accepted with it or a photo, and labels print from the app', async ({
+  page,
+  browser,
+}) => {
   const fixture = await workspace(page);
   const model = (await (await page.request.get(`${fixture.base}/tool-models`)).json()).items[0];
 
-  // Turning codes on for the model labels the units it already has.
   await page.goto(`/app/catalog?model=${model.id}`);
   const edit = page.getByRole('dialog', { name: 'Edit model', exact: true });
-  await edit.getByRole('switch', { name: 'Each unit carries a code' }).click();
+  await edit.getByRole('switch', { name: 'Require the code to accept' }).click();
   await edit.getByRole('button', { name: 'Save model', exact: true }).click();
   await expect(edit).toHaveCount(0);
   const tool = async (id: string) =>
@@ -72,10 +120,26 @@ test('a coded tool is accepted with its code or a photo, and labels print from t
     const accept = worker.getByRole('button', { name: 'Accept — take custody', exact: true });
     await expect(sheet.getByText(first, { exact: true })).toHaveCount(0);
     await expect(accept).toBeDisabled();
-    await worker.screenshot({ path: `${shots}/unit-codes-accept.png` });
+    // Every way to give the code is on screen when the sheet opens, on a small phone as well.
+    for (const size of [
+      { width: 375, height: 667 },
+      { width: 390, height: 844 },
+    ]) {
+      await worker.setViewportSize(size);
+      await onScreen(sheet.getByLabel('Code on the tool', { exact: true }));
+      await onScreen(sheet.getByRole('button', { name: 'Scan label', exact: true }));
+      await onScreen(sheet.getByText('Photo of the code', { exact: true }));
+      await onScreen(worker.getByRole('button', { name: 'Decline', exact: true }));
+      await worker.screenshot({ path: `${shots}/unit-codes-accept-${size.height}.png` });
+    }
     await sheet.getByLabel('Code on the tool', { exact: true }).fill(second);
     await accept.click();
     await expect(sheet.getByRole('alert')).toContainText('That code belongs to a different tool');
+    await worker.setViewportSize({ width: 375, height: 667 });
+    await onScreen(sheet.getByRole('alert'));
+    await onScreen(sheet.getByLabel('Code on the tool', { exact: true }));
+    await worker.screenshot({ path: `${shots}/unit-codes-refused.png` });
+    await worker.setViewportSize({ width: 390, height: 844 });
     await sheet.getByLabel('Code on the tool', { exact: true }).fill(first.toLowerCase());
     await accept.click();
     await expect(sheet).toHaveCount(0);

@@ -248,7 +248,8 @@ async function build(browser: Browser) {
   };
 }
 
-async function upload(request: APIRequestContext, base: string, name: string) {
+/** Upload one of the stock tool photos, ready to attach to a new tool. */
+export async function upload(request: APIRequestContext, base: string, name: string) {
   const csrf = await (await request.get('/api/auth/csrf')).json();
   const response = await request.post(`${base}/files`, {
     headers: { 'X-CSRFToken': csrf.csrf_token },

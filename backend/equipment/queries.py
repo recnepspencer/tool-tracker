@@ -68,7 +68,11 @@ def list_assets(
     if search:
         text = search[:200]
         query = query.filter(
-            (Q(serial_number__icontains=text) | Q(unit_code__iexact=text) if sensitive else Q())
+            (
+                Q(serial_number__icontains=text) | Q(unit_code__iexact=text)
+                if sensitive
+                else Q(unit_code__iexact=text, tool_model__requires_unit_code=False)
+            )
             | Q(tool_model__name__icontains=text)
             | Q(tool_model__manufacturer__icontains=text)
             | Q(tool_model__model_number__icontains=text)
@@ -93,9 +97,13 @@ def list_assets(
 
 def asset_view(asset, *, sensitive=False, viewer_id=None):
     reason = unavailable_reason(asset)
-    # A receiver proves the unit by reading its label, so only managers and the
-    # current holder are shown the code.
-    shows_code = sensitive or (viewer_id is not None and asset.holder_membership_id == viewer_id)
+    # A receiver proves a unit by reading its label, so a required code is shown only
+    # to managers and the current holder.
+    shows_code = (
+        sensitive
+        or not asset.tool_model.requires_unit_code
+        or (viewer_id is not None and asset.holder_membership_id == viewer_id)
+    )
     return {
         "id": asset.id,
         "serial_number": asset.serial_number if sensitive else None,

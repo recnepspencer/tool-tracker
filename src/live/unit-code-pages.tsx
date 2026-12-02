@@ -10,10 +10,10 @@ import './experience/unit-codes.css';
 
 type Asset = Model<'AssetView'>;
 
-/** A coded tool's code and QR, shown to the people the server lets read it: managers and the holder. */
+/** The label for a tool whose code is required, shown to managers and the holder. Other tools list theirs as a fact. */
 export function UnitCodeCard({ asset }: { asset: Asset }) {
   const c = useCompany();
-  if (!asset.unit_code) return null;
+  if (!asset.requires_unit_code || !asset.unit_code) return null;
   return (
     <div className="unit-code-card">
       <UnitCodeQr code={asset.unit_code} className="unit-code-card__qr" />
@@ -30,7 +30,7 @@ export function UnitCodeCard({ asset }: { asset: Asset }) {
   );
 }
 
-/** Printable labels: one tool (`?tool=`), one model's units (`?model=`), or every coded tool. */
+/** Printable labels: one tool (`?tool=`), one model's units (`?model=`), or every tool whose code is required. */
 export function LabelsPage() {
   const c = useCompany();
   const [params] = useSearchParams();
@@ -44,7 +44,12 @@ export function LabelsPage() {
       <LoadingState label="Loading labels…" />
     );
   const labels = tools.data
-    .filter((item) => item.unit_code && (tool ? item.id === tool : model ? item.tool_model_id === model : true))
+    .filter(
+      (item) =>
+        item.requires_unit_code &&
+        item.unit_code &&
+        (tool ? item.id === tool : model ? item.tool_model_id === model : true),
+    )
     .sort((a, b) => a.name.localeCompare(b.name) || a.unit_code!.localeCompare(b.unit_code!));
   return (
     <div className="page-content label-sheet">
@@ -53,7 +58,7 @@ export function LabelsPage() {
         <p>
           {labels.length
             ? `${labels.length} ${labels.length === 1 ? 'label' : 'labels'}. Print on sticker paper or plain paper and tape them on.`
-            : 'No tools here carry a code yet. Turn on codes for a model in the catalog.'}
+            : 'No tools here need a label. Labels are for models that require the code to accept.'}
         </p>
         {labels.length > 0 && <Button onClick={() => window.print()}>Print</Button>}
       </div>

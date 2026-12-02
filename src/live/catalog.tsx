@@ -319,8 +319,8 @@ function ModelDialog({ model, state }: { model?: ToolModel; state: CatalogPageSt
           <Switch
             name="coded"
             defaultChecked={model?.requires_unit_code ?? false}
-            label="Each unit carries a code"
-            description="Every unit gets its own short code and QR label. Whoever receives one must scan it, type the code, or photograph it."
+            label="Require the code to accept"
+            description="Whoever receives one of these must scan its label, type its code, or photograph it."
           />
           {model?.requires_unit_code && (
             <Link className="text-link" to={`/app/labels?model=${model.id}`}>

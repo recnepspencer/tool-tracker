@@ -26,7 +26,6 @@ from .models import (
     WarehouseRoleGrant,
 )
 from .queries import asset_view, assets_with_availability
-from .unit_codes import receipt_requires_code
 
 router = Router(tags=["equipment operations"])
 
@@ -85,7 +84,7 @@ class HandoffView(Schema):
 
     @staticmethod
     def resolve_requires_unit_code(obj):
-        return receipt_requires_code(obj.asset)
+        return obj.asset.tool_model.requires_unit_code
 
     @staticmethod
     def resolve_source_warehouse_id(obj):

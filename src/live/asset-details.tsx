@@ -3,24 +3,30 @@ import type { Model } from './client';
 import { FieldGroup, FieldShell } from './kit';
 import { Field, TextArea, text } from './ui';
 
+/** The company's own code for a unit. Left blank, a new tool gets one and an existing tool keeps its own. */
+export function UnitCodeField({ code, hint }: { code?: string; hint?: string }) {
+  return (
+    <Field
+      label="Code"
+      name="unit_code"
+      defaultValue={code}
+      hint={hint}
+      maxLength={12}
+      pattern="[A-Za-z0-9][A-Za-z0-9\-]{1,11}"
+      title="2 to 12 letters, numbers or dashes"
+      autoCapitalize="characters"
+      autoComplete="off"
+      spellCheck={false}
+    />
+  );
+}
+
 /** Unit-level purchase and serial fields, form-owned, in the demo's field shells. Prices are US dollars. */
 export function AssetDetailsFields({ asset }: { asset?: Model<'AssetView'> }) {
   const priceId = useId();
   return (
     <FieldGroup>
-      <Field
-        label="Code"
-        name="unit_code"
-        defaultValue={asset?.unit_code ?? ''}
-        hint={asset?.requires_unit_code ? 'On the tool’s label' : 'Optional. Made for you when the model carries codes'}
-        placeholder="e.g. F8NE"
-        maxLength={12}
-        pattern="[A-Za-z0-9][A-Za-z0-9\-]{1,11}"
-        title="2 to 12 letters, numbers or dashes"
-        autoCapitalize="characters"
-        autoComplete="off"
-        spellCheck={false}
-      />
+      {asset && <UnitCodeField code={asset.unit_code ?? ''} />}
       <Field label="Serial number" name="serial" defaultValue={asset?.serial_number ?? ''} maxLength={120} />
       <FieldShell label="Purchase price" htmlFor={priceId}>
         <div className="field-control-row field-control-row--prefixed">

@@ -19,7 +19,7 @@ from .models import (
     Warehouse,
     WarehouseRoleGrant,
 )
-from .unit_codes import assign_missing_codes, set_unit_code
+from .unit_codes import claim_unit_code
 
 
 def reject_duplicate_name(company_id, name, exclude=None):
@@ -217,12 +217,9 @@ def update_model(identity, company_id, model_id, data):
         data.model_number,
     )
     result.archived_at = (result.archived_at or timezone.now()) if data.archived else None
-    newly_coded = data.requires_unit_code and not result.requires_unit_code
     result.requires_unit_code = data.requires_unit_code
     result.revision += 1
     result.save()
-    if newly_coded:
-        assign_missing_codes(result)
     record_company_event(identity, company_id, "equipment.model.updated", result)
     return result
 
@@ -233,8 +230,8 @@ def update_asset(identity, company_id, asset_id, data):
     asset = lock_asset(company_id, asset_id)
     expect_revision(asset, data.expected_revision)
     assign_asset_details(asset, data)
-    if "unit_code" in data.model_fields_set:
-        set_unit_code(asset, data.unit_code, required=asset.tool_model.requires_unit_code)
+    if data.unit_code:
+        asset.unit_code = claim_unit_code(company_id, data.unit_code, asset_id=asset.pk)
     asset.revision += 1
     asset.save(update_fields=[*ASSET_DETAIL_FIELDS, "unit_code", "revision"])
     record_company_event(

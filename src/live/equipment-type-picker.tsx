@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { UnitCodeField } from './asset-details';
 import { api, errorMessage, result } from './client';
 import { useCategoryOptions } from './catalog-state';
 import { useReferences } from './data';
@@ -18,6 +19,7 @@ export function EquipmentTypePicker({ defaultValue = '', name = 'model' }: { def
   const [categoryName, setCategoryName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const coded = refs.models.data?.find((item) => item.id === selected)?.requires_unit_code;
   async function save() {
     if (busy) return;
     setError('');
@@ -135,6 +137,7 @@ export function EquipmentTypePicker({ defaultValue = '', name = 'model' }: { def
           </Button>
         </fieldset>
       )}
+      {coded && <UnitCodeField hint="Made for you if left blank" />}
       {error && (
         <p role="alert" className="form-error">
           {error}

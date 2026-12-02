@@ -83,6 +83,10 @@ export function PendingHandoffReviewSheet({ item, onClose }: { item: PendingItem
             />
           </div>
         )}
+        {/* The code comes before the note, so every way to give it is on screen when the sheet opens. */}
+        {incoming && item.actions.includes('accept') && item.requiresCode && (
+          <ReceiptProofFields proof={decision.proof} disabled={decision.busy} />
+        )}
         <div className="worker-pending-review-evidence">
           <CustodyEvidenceFields
             context={incoming ? 'review' : item.source === 'handoff' ? 'transfer' : 'request'}
@@ -94,9 +98,6 @@ export function PendingHandoffReviewSheet({ item, onClose }: { item: PendingItem
             showPhoto={false}
           />
         </div>
-        {incoming && item.actions.includes('accept') && item.requiresCode && (
-          <ReceiptProofFields proof={decision.proof} disabled={decision.busy} />
-        )}
         {incoming && item.actions.includes('accept') && !item.requiresCode && (
           <button
             type="button"
@@ -109,6 +110,9 @@ export function PendingHandoffReviewSheet({ item, onClose }: { item: PendingItem
             <strong>I have inspected this tool</strong>
           </button>
         )}
+      </form>
+      <div className="worker-pending-review-footer">
+        {/* Beside the buttons rather than in the scroll area, where a refusal could be out of sight. */}
         {decision.error && (
           <small className="pending-handoff-error" role="alert">
             {decision.error}
@@ -117,14 +121,13 @@ export function PendingHandoffReviewSheet({ item, onClose }: { item: PendingItem
         {decision.conflict && (
           <button
             type="button"
+            form={formId}
             className="text-button"
             onClick={(event) => void decision.reload(event.currentTarget.form!)}
           >
             Load latest values
           </button>
         )}
-      </form>
-      <div className="worker-pending-review-footer">
         {item.actions.map((action) => (
           <button
             type="submit"

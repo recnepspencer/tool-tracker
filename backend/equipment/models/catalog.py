@@ -30,7 +30,7 @@ class ToolModel(CompanyRecord):
     manufacturer = models.CharField(max_length=120)
     model_number = models.CharField(max_length=120)
     category = models.ForeignKey(ToolCategory, on_delete=models.PROTECT)
-    # Units of this model carry a code that the receiver confirms on every transfer.
+    # The receiver confirms the code of these units on every transfer.
     requires_unit_code = models.BooleanField(default=False)
     archived_at = models.DateTimeField(null=True)
     revision = models.PositiveIntegerField(default=1)
@@ -56,8 +56,8 @@ class ToolAsset(CompanyRecord):
 
     tool_model = models.ForeignKey(ToolModel, on_delete=models.PROTECT)
     serial_number = models.CharField(max_length=120, null=True, blank=True)
-    # The company's own label for this unit, printed on it and encoded in its QR code.
-    unit_code = models.CharField(max_length=12, null=True, blank=True)
+    # The company's own name for this unit. A label prints it as text and a QR code.
+    unit_code = models.CharField(max_length=12)
     acquisition_date = models.DateField(null=True, blank=True)
     acquisition_cost = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     notes = models.TextField(blank=True, default="")
@@ -88,14 +88,9 @@ class ToolAsset(CompanyRecord):
             models.UniqueConstraint(
                 fields=["registered_by", "registration_key"], name="asset_registration_retry_key"
             ),
-            models.UniqueConstraint(
-                fields=["company", "unit_code"],
-                condition=Q(unit_code__isnull=False),
-                name="asset_unit_code_unique",
-            ),
+            models.UniqueConstraint(fields=["company", "unit_code"], name="asset_unit_code_unique"),
             models.CheckConstraint(
-                condition=Q(unit_code__isnull=True)
-                | Q(unit_code__regex=r"^[A-Z0-9][A-Z0-9-]{1,11}$"),
+                condition=Q(unit_code__regex=r"^[A-Z0-9][A-Z0-9-]{1,11}$"),
                 name="asset_unit_code_valid",
             ),
             ScopedForeignKey(field="tool_model", name="asset_model_company"),
