@@ -32,7 +32,7 @@ function useSavedSince() {
 }
 
 export function PwaStatus() {
-  const { online, install, installError, installApp, dismissInstall, dismissInstallError } = usePwaState();
+  const { online } = usePwaState();
   const savedSince = useSavedSince();
   const savedAt = savedSince
     ? new Date(savedSince).toLocaleString([], { hour: 'numeric', minute: '2-digit', month: 'short', day: 'numeric' })
@@ -50,22 +50,6 @@ export function PwaStatus() {
             Weak connection. Showing records saved {savedAt}; they will refresh when the connection improves.
           </div>
         )
-      )}
-      {install && (
-        <div className="install-bar">
-          <button onClick={() => void installApp()}>Install Tool Tracker</button>
-          <button aria-label="Dismiss install offer" onClick={dismissInstall}>
-            ×
-          </button>
-        </div>
-      )}
-      {installError && (
-        <div className="install-bar" role="alert">
-          <span>{installError}</span>
-          <button aria-label="Dismiss installation message" onClick={dismissInstallError}>
-            ×
-          </button>
-        </div>
       )}
     </>
   );

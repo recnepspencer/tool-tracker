@@ -30,6 +30,12 @@ test('verified signup, company setup and an invitation accepted across accounts'
   await expect(page.getByLabel('Signup code', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Create company', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Queue', exact: true })).toBeVisible();
+  // A new company is shown what to do first, not an empty queue.
+  const setup = page.getByRole('region', { name: 'Get set up', exact: true });
+  await expect(setup.getByRole('link', { name: 'Add a warehouse', exact: true })).toBeVisible();
+  await expect(setup.getByText('0 of 4 done', { exact: true })).toBeVisible();
+  await expect(page.getByText('Nothing needs you', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Equipment collection review' })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Queue', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'People', exact: true }).click();

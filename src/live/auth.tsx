@@ -441,10 +441,10 @@ export function CompanySetup() {
     return <Navigate to="/app" replace />;
   return (
     <AuthLayout
-      title="Your company workspace"
+      title={pending ? 'Set up your company' : 'Your company workspace'}
       description={
         pending
-          ? 'Confirm your company details and who owns the company.'
+          ? 'Check these details, then create your company.'
           : session.memberships.length
             ? 'Choose an available workspace, or create another company with a signup code.'
             : 'Open your invitation, refresh restored access, or create a company with a signup code.'
@@ -535,19 +535,24 @@ export function CompanySetup() {
           </>
         )}
       </AccountForm>
-      <p className="auth-help">If an administrator changed your access, refresh it here.</p>
-      <AccountForm
-        variant="secondary"
-        label="Refresh access"
-        pendingLabel="Checking access…"
-        submit={async () => {
-          const next = await refresh();
-          if (next?.memberships.length === 1) {
-            chooseCompany(next.memberships[0].company_id);
-            navigate('/app', { replace: true });
-          }
-        }}
-      />
+      {/* Someone who just signed up to start a company has no access to restore. */}
+      {!pending && (
+        <>
+          <p className="auth-help">If an administrator changed your access, refresh it here.</p>
+          <AccountForm
+            variant="secondary"
+            label="Refresh access"
+            pendingLabel="Checking access…"
+            submit={async () => {
+              const next = await refresh();
+              if (next?.memberships.length === 1) {
+                chooseCompany(next.memberships[0].company_id);
+                navigate('/app', { replace: true });
+              }
+            }}
+          />
+        </>
+      )}
       <AccountForm variant="ghost" label="Sign out" pendingLabel="Signing out…" submit={logout} />
     </AuthLayout>
   );

@@ -37,6 +37,8 @@ export function EquipmentReports({ managerOnly = false }: { managerOnly?: boolea
       ),
   });
   if (managerOnly && !manager) return null;
+  // On the queue, the review only appears once a foreman has reported something.
+  if (managerOnly && !query.error && !query.data?.length) return null;
   if (query.isPending) return <LoadingState label="Loading reported equipment…" />;
   if (query.error)
     return <ErrorState message="Reported equipment could not be loaded." onRetry={() => void query.refetch()} />;

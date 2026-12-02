@@ -84,47 +84,14 @@ test('a real worker update reloads each tab only when no work is lost', async ({
   expect(cached.some((url) => new URL(url).pathname.startsWith('/api/'))).toBe(false);
 });
 
-test('the install-event boundary handles dismissal, appinstalled and prompt failure', async ({ page }) => {
-  // Supplied browser events prove the app's event handling, not a native OS install.
-  await page.setViewportSize({ width: 390, height: 844 });
+test('the app leaves installing to the browser instead of showing its own offer', async ({ page }) => {
   await page.goto('/login');
   await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
-  const offer = async (reject = false) =>
-    page.evaluate((reject) => {
-      const event = new Event('beforeinstallprompt', { cancelable: true });
-      Object.assign(event, {
-        prompt: async () => {
-          Reflect.set(window, 'installPromptCalls', (Reflect.get(window, 'installPromptCalls') ?? 0) + 1);
-          if (reject) throw new Error('Browser prompt unavailable');
-        },
-        userChoice: Promise.resolve({ outcome: 'dismissed' }),
-      });
-      window.dispatchEvent(event);
-      return event.defaultPrevented;
-    }, reject);
-  const install = page.getByRole('button', { name: 'Install Tool Tracker', exact: true });
-  expect(await offer()).toBe(true);
-  await expect(install).toBeVisible();
-  await page.getByRole('button', { name: 'Dismiss install offer', exact: true }).click();
-  await expect(install).toHaveCount(0);
-  expect(await page.evaluate(() => Reflect.get(window, 'installPromptCalls') ?? 0)).toBe(0);
-  await offer();
-  await install.click();
-  await expect(install).toHaveCount(0);
-  expect(await page.evaluate(() => Reflect.get(window, 'installPromptCalls'))).toBe(1);
-  await offer();
-  await expect(install).toBeVisible();
-  await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
-  await expect(install).toHaveCount(0);
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await offer(true);
-  await install.click();
-  await expect(install).toHaveCount(0);
-  await expect(page.getByRole('alert')).toContainText('browser menu');
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: 'artifacts/pwa-install-fallback-mobile.png', fullPage: true, animations: 'disabled' });
-  await page.getByRole('button', { name: 'Dismiss installation message', exact: true }).click();
-  await expect(page.getByRole('alert')).toHaveCount(0);
-  expect(errors).toEqual([]);
+  const prevented = await page.evaluate(() => {
+    const event = new Event('beforeinstallprompt', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(prevented).toBe(false);
+  await expect(page.getByRole('button', { name: /install/i })).toHaveCount(0);
 });
