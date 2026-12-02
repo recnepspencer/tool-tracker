@@ -1,5 +1,6 @@
 import { HandoffReviewDialog } from './handoff-review';
 import { EquipmentReports } from './equipment-reports';
+import { GettingStarted, useGettingStarted } from './getting-started';
 import { ErrorState, LoadingState, PageHeading, SearchField } from './kit';
 import { useOperationsPageState, useQueueDecision } from './operations-state';
 import type { QueueAction, QueueEntry } from './queue-groups';
@@ -17,6 +18,7 @@ export { ReconciliationsPage } from './reconciliation-page';
 export function OperationsPage() {
   const queue = useOperationsPageState();
   const quick = useQueueDecision();
+  const setup = useGettingStarted();
   if (!queue.loaded && !queue.error) return <LoadingState label="Loading queue…" />;
   if (!queue.loaded) return <ErrorState message="The queue could not be loaded." onRetry={queue.retry} />;
   const photo = (assetId: string) => photoSrc(queue.c.company_id, queue.photo(assetId));
@@ -42,6 +44,7 @@ export function OperationsPage() {
   return (
     <div className="page-content queue-page">
       <PageHeading title="Queue" />
+      {setup && <GettingStarted steps={setup} />}
       <EquipmentReports managerOnly />
       {queue.searchable && (
         <SearchField label="Search queue" placeholder="Search" value={queue.search} onChange={queue.setSearch} />
@@ -53,9 +56,12 @@ export function OperationsPage() {
         </p>
       )}
       {queue.nothingNeedsYou ? (
-        <div className="queue-empty" role="status">
-          <strong>Nothing needs you</strong>
-        </div>
+        // A company still setting up has nothing that could need it yet.
+        !setup && (
+          <div className="queue-empty" role="status">
+            <strong>Nothing needs you</strong>
+          </div>
+        )
       ) : (
         <>
           {queue.needsYou.length > 0 && (
@@ -101,14 +107,16 @@ export function OperationsPage() {
           {queue.waiting.map(ask)}
         </QueueSection>
       )}
-      <button
-        type="button"
-        className="queue-history-toggle"
-        aria-expanded={queue.history}
-        onClick={() => queue.setHistory(!queue.history)}
-      >
-        {queue.history ? 'Hide history' : 'Show history'}
-      </button>
+      {!setup && (
+        <button
+          type="button"
+          className="queue-history-toggle"
+          aria-expanded={queue.history}
+          onClick={() => queue.setHistory(!queue.history)}
+        >
+          {queue.history ? 'Hide history' : 'Show history'}
+        </button>
+      )}
       {queue.history &&
         (queue.historyLoading ? (
           <LoadingState label="Loading history…" />

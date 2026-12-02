@@ -1,0 +1,104 @@
+/* A new company's first steps, on the queue: numbered rows, the next one lit, done ones checked. */
+.experience .getting-started {
+  background: var(--card);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+.experience .getting-started__head {
+  align-items: baseline;
+  display: flex;
+  gap: var(--space-12);
+  justify-content: space-between;
+  padding: var(--space-16) var(--space-16) var(--space-12);
+}
+.experience .getting-started__head h2 {
+  color: var(--ink);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-snug);
+  margin: 0;
+}
+.experience .getting-started__progress {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.experience .getting-started__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.experience .getting-started__steps li {
+  border-top: var(--border-width) solid var(--border);
+}
+.experience .getting-started__step {
+  align-items: center;
+  color: inherit;
+  display: grid;
+  gap: var(--space-12);
+  grid-template-columns: var(--space-32) minmax(0, 1fr) auto;
+  min-height: var(--space-64);
+  padding: var(--space-12) var(--space-16);
+  text-decoration: none;
+}
+.experience .getting-started__step:hover {
+  background: var(--card-2);
+}
+.experience .getting-started__step:focus-visible {
+  outline: 2px solid var(--blue-soft);
+  outline-offset: -2px;
+}
+.experience .getting-started__mark {
+  align-items: center;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  display: inline-flex;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+  height: var(--space-32);
+  justify-content: center;
+  width: var(--space-32);
+}
+.experience .is-next .getting-started__mark {
+  background: var(--accent-fill);
+  border-color: transparent;
+  color: var(--on-accent-fill);
+}
+.experience .is-done .getting-started__mark {
+  background: var(--green-bg);
+  border-color: transparent;
+  color: var(--green);
+}
+.experience .getting-started__text {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.experience .getting-started__title {
+  color: var(--ink);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+}
+.experience .is-done .getting-started__title {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--dim);
+}
+.experience .getting-started__note {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+.experience .getting-started__chevron {
+  color: var(--dim);
+  height: var(--space-20);
+  width: var(--space-20);
+}
+.experience .getting-started + .queue-section,
+.experience .getting-started + .settings-section {
+  margin-top: calc(var(--gap-section) - var(--gap-item));
+}
