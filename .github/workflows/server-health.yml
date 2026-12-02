@@ -62,9 +62,9 @@ jobs:
                 "unused:", PasswordResetTokenRecord.objects.filter(consumed_at=None).count())
           ' </dev/null 2>&1 | scrub
           echo "== Reset requests in the last 3 days (status codes)"
-          "${compose[@]}" logs --since 72h --no-log-prefix api 2>&1 | grep -E '"POST /api/auth/(recover|reset)' | grep -oE '(recover|reset) HTTP/1.1" [0-9]+' | sort | uniq -c
+          "${compose[@]}" logs --since 72h --no-log-prefix api 2>&1 | grep -E '"POST /api/auth/(recover|reset)' | grep -oE '(recover|reset) HTTP/1.1" [0-9]+' | sort | uniq -c || true
           echo "== Mail and server errors in the last 3 days"
           "${compose[@]}" logs --since 72h --no-log-prefix api 2>&1 \
             | grep -E 'Error|Exception|Traceback|brevo|Email delivery|" 5[0-9][0-9] ' \
-            | scrub | sed -E 's/^\[[^]]*\] //' | sort | uniq -c | sort -rn | head -40
+            | scrub | sed -E 's/^\[[^]]*\] //' | sort | uniq -c | sort -rn | head -40 || true
           REMOTE
