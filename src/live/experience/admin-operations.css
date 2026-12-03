@@ -552,6 +552,10 @@
     align-items: stretch;
     flex-direction: column;
   }
+  /* Stacked, the 420px basis would become a height. */
+  .experience .inventory-views {
+    flex: none;
+  }
   .experience .operations-filters {
     gap: var(--gap-tight);
     grid-template-columns: minmax(0, 1fr) minmax(var(--space-140), 0.72fr);

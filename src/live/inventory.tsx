@@ -228,7 +228,9 @@ function InventoryRow({
             <strong>{nested ? item.serial_number || item.name : item.name}</strong>
             <span>{nested ? item.name : item.category_name}</span>
             <span className="inventory-tool__mobile-context">
-              {item.responsible_warehouse_name} · {holder} · {moved}
+              {[item.responsible_warehouse_name, holder !== item.responsible_warehouse_name && holder, moved]
+                .filter(Boolean)
+                .join(' · ')}
             </span>
           </div>
         </div>
