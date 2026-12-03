@@ -73,10 +73,10 @@ def bootstrap_company(identity, data):
     code.save(update_fields=["claimed_by", "claimed_at", "company"])
     record_company_event(identity, company.pk, "companies.company.created", company)
     if data.starter_catalog:
-        from equipment.models import ToolCategory, ToolModel
+        from equipment.models import ToolCategory
         from equipment.starter_catalog import add_starter_catalog
 
-        add_starter_catalog(company.pk, ToolCategory, ToolModel)
+        add_starter_catalog(company.pk, ToolCategory)
     invitation = token = None
     if someone_else:
         token = secrets.token_urlsafe(32)

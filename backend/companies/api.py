@@ -30,7 +30,7 @@ class CompanyInput(CommandInput):
     # Leave empty, or use your own email, to own the company yourself.
     owner_email: EmailStr | None = None
     owner_name: str = Field(default="", max_length=120)
-    # Starts the catalog with common electrical-contractor categories and tool models.
+    # Starts the catalog with common electrical-contractor categories, without tool models.
     starter_catalog: bool = True
 
 

@@ -42,7 +42,7 @@ export function useGettingStarted() {
     {
       title: 'Add your first tool',
       note: hasWarehouse
-        ? 'The catalog already lists common electrical equipment to pick from.'
+        ? 'Pick a category, then name the model you own.'
         : 'Add a warehouse first, so the tool has somewhere to be.',
       to: hasWarehouse ? '/app/tools/new' : '/app/warehouses?warehouse=new',
       done: tools.data.length > 0,

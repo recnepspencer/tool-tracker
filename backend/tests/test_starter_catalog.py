@@ -1,40 +1,47 @@
 from companies.models import Company
 from equipment.models import ToolCategory, ToolModel
-from equipment.starter_catalog import STARTER_CATALOG, regroup_starter_catalog
+from equipment.starter_catalog import STARTER_CATEGORIES, add_starter_catalog
 
 
-def names(company):
-    return set(ToolCategory.objects.filter(company=company).values_list("name", flat=True))
+def test_a_company_starts_with_categories_and_no_models(db):
+    company = Company.objects.create(name="New company")
+    ToolCategory.objects.create(company=company, name="trailers")
+
+    add_starter_catalog(company.pk, ToolCategory)
+    add_starter_catalog(company.pk, ToolCategory)
+
+    names = list(ToolCategory.objects.filter(company=company).values_list("name", flat=True))
+    assert len(names) == len(STARTER_CATEGORIES)
+    assert {n.casefold() for n in names} == {n.casefold() for n in STARTER_CATEGORIES}
+    assert not ToolModel.objects.filter(company=company).exists()
 
 
-def test_regrouping_moves_starter_models_and_keeps_the_company_s_own(db):
-    company = Company.objects.create(name="Older company")
-    wire = ToolCategory.objects.create(company=company, name="Wire pulling")
-    lasers = ToolCategory.objects.create(company=company, name="Layout and lasers")
-    own = ToolCategory.objects.create(company=company, name="Drills")
-    puller = ToolModel.objects.create(
-        company=company, category=wire, name="Small cable puller", manufacturer="Greenlee"
-    )
-    custom = ToolModel.objects.create(company=company, category=wire, name="Our own puller")
-    laser = ToolModel.objects.create(company=company, category=lasers, name="Rotary laser")
-    # A starter model the company moved into its own category stays where they put it.
-    drill = ToolModel.objects.create(company=company, category=own, name="Cordless hammer drill")
+def test_starting_over_clears_tools_and_keeps_the_company(db, settings):
+    settings.NELSON_ENVIRONMENT = "testing"
+    from django.core.management import call_command
 
-    regroup_starter_catalog(company.pk, ToolCategory, ToolModel)
+    from equipment.models import CustodyPeriod, ToolAsset, Warehouse
+    from review_seed.scenarios import seed_review_scenarios
 
-    puller.refresh_from_db()
-    laser.refresh_from_db()
-    drill.refresh_from_db()
-    custom.refresh_from_db()
-    assert puller.category.name == "Tuggers" and puller.revision == 2
-    assert laser.category.name == "Specialty tools"
-    assert drill.category == own
-    # The retired category keeps the model only it knows, and the emptied one is removed.
-    assert custom.category == wire
-    assert "Layout and lasers" not in names(company)
-    assert names(company) >= set(STARTER_CATALOG) | {"Drills", "Wire pulling"}
-    starter_models = sum(len(entries) for entries in STARTER_CATALOG.values())
-    assert ToolModel.objects.filter(company=company).count() == starter_models + 1
+    seed_review_scenarios("review-password-123")
+    assert ToolAsset.objects.exists()
+    warehouses = Warehouse.objects.count()
 
-    regroup_starter_catalog(company.pk, ToolCategory, ToolModel)
-    assert ToolModel.objects.filter(company=company).count() == starter_models + 1
+    call_command("start_catalog_over", "--delete-every-tool")
+
+    assert not ToolAsset.objects.exists() and not CustodyPeriod.objects.exists()
+    assert not ToolModel.objects.exists()
+    assert Warehouse.objects.count() == warehouses
+    for company in Company.objects.all():
+        names = set(ToolCategory.objects.filter(company=company).values_list("name", flat=True))
+        assert names == set(STARTER_CATEGORIES)
+
+
+def test_starting_over_refuses_outside_testing(db, settings):
+    import pytest
+    from django.core.management import CommandError, call_command
+
+    settings.DEBUG = False
+    settings.NELSON_ENVIRONMENT = "production"
+    with pytest.raises(CommandError):
+        call_command("start_catalog_over", "--delete-every-tool")
