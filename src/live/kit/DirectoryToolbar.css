@@ -82,7 +82,8 @@
     align-items: stretch;
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .directory-toolbar > .field--search {
+  .directory-toolbar > .field--search,
+  .directory-toolbar--switched > .field--search:last-child {
     grid-column: 1 / -1;
   }
   .directory-toolbar__filters {
