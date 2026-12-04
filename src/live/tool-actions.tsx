@@ -7,6 +7,7 @@ import { useStagedPhoto } from './photo-state';
 import { CommandForm } from './tool-detail-form';
 import { transferCandidates, type ToolDetailState, type ToolPermissions } from './tools-state';
 import { selectedTransferTarget, TransferDestinationPicker, type TransferTarget } from './transfer-picker';
+import { RequestCodeField } from './receipt-proof';
 import { text } from './ui';
 
 type Props = { state: ToolDetailState; asset: Model<'AssetView'>; permissions: ToolPermissions };
@@ -203,11 +204,16 @@ function RequestPanel({ state, asset: t, title }: PanelProps) {
       submit={(form) =>
         api.POST('/api/companies/{company_id}/tools/{asset_id}/requests', {
           params: { path },
-          body: { request_key: key, note: text(form, 'note') },
+          body: {
+            request_key: key,
+            note: text(form, 'note'),
+            unit_code: t.requires_unit_code ? text(form, 'unit_code') : null,
+          },
         })
       }
     >
       <PanelHeading title={title} onClose={() => setAction('')} />
+      {t.requires_unit_code && <RequestCodeField />}
       {requestUnits.length > 1 && (
         <SelectField
           label="Warehouse"

@@ -66,6 +66,8 @@ class RequestInput(Schema):
     model_config = ConfigDict(extra="forbid")
     request_key: UUID
     note: str = Field(default="", max_length=2000)
+    # A tool special enough to carry a required code is asked for by that code.
+    unit_code: str | None = Field(default=None, max_length=12)
 
 
 class RequestView(Schema):
@@ -82,7 +84,7 @@ class RequestView(Schema):
     source_warehouse_id: UUID | None
     requester_name: str
     requester_eligible: bool
-    # Approving hands the tool over, so the approver confirms its code when the model asks.
+    # The requester named this unit by its code; approving hands it over.
     requires_unit_code: bool
 
     @staticmethod
@@ -137,6 +139,7 @@ def create_request(request: HttpRequest, company_id: UUID, asset_id: UUID, data:
         asset_id=asset_id,
         request_key=data.request_key,
         note=data.note,
+        unit_code=data.unit_code,
     )
     return Status(201 if created else 200, RequestView.model_validate(result))
 

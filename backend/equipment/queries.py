@@ -103,13 +103,9 @@ def list_assets(
 
 def asset_view(asset, *, sensitive=False, viewer_id=None):
     reason = unavailable_reason(asset)
-    # A receiver proves a unit by reading its label, so a required code is shown only
-    # to managers and the current holder.
-    shows_code = (
-        sensitive
-        or not asset.tool_model.requires_unit_code
-        or (viewer_id is not None and asset.holder_membership_id == viewer_id)
-    )
+    # Codes are read off the label in person. The app shows one only to managers and to
+    # whoever holds the tool now.
+    shows_code = sensitive or (viewer_id is not None and asset.holder_membership_id == viewer_id)
     return {
         "id": asset.id,
         "serial_number": asset.serial_number if sensitive else None,

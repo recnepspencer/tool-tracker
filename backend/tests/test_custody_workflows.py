@@ -76,31 +76,36 @@ def test_approval_hands_the_tool_over_and_is_replay_safe(custody):
     )
 
 
-def test_a_coded_tool_is_handed_over_with_its_code(custody):
+def test_a_coded_tool_is_requested_by_its_code_then_handed_over(custody):
     ctx = custody
     asset = ctx.world.assets[0]
     asset.tool_model.requires_unit_code = True
     asset.tool_model.save()
-    request = ctx.worker.post(
-        f"{ctx.base}/tools/{asset.pk}/requests",
-        {"request_key": str(uuid4())},
-        content_type="application/json",
-    ).json()
-    path = f"{ctx.base}/tool-requests/{request['id']}/approve"
-    missing = ctx.manager.post(path, {"expected_revision": 1}, content_type="application/json")
+    path = f"{ctx.base}/tools/{asset.pk}/requests"
+
+    def ask(**extra):
+        return ctx.worker.post(
+            path, {"request_key": str(uuid4()), **extra}, content_type="application/json"
+        )
+
+    missing = ask()
     assert missing.status_code == 409 and missing.json()["code"] == "unit_code_required"
-    wrong = ctx.manager.post(
-        path, {"expected_revision": 1, "unit_code": "ZZZZ"}, content_type="application/json"
-    )
-    assert wrong.status_code == 409
-    assert CustodyPeriod.objects.filter(asset=asset).count() == 1
+    wrong = ask(unit_code="ZZZZ")
+    assert wrong.status_code == 409 and wrong.json()["code"] == "unit_code_mismatch"
+    request = ask(unit_code=asset.unit_code.lower())
+    assert request.status_code == 201, request.content
+    # The warehouse only approves; the worker already named the unit.
     approved = ctx.manager.post(
-        path,
-        {"expected_revision": 1, "unit_code": asset.unit_code},
+        f"{ctx.base}/tool-requests/{request.json()['id']}/approve",
+        {"expected_revision": 1},
         content_type="application/json",
     )
-    assert approved.status_code == 200
-    assert CustodyHandoff.objects.get(tool_request_id=request["id"]).receipt_verification == "code"
+    assert approved.status_code == 200, approved.content
+    assert CustodyPeriod.objects.get(asset=asset, ends_at__isnull=True).holder_membership == (
+        ctx.world.member
+    )
+    handoff = CustodyHandoff.objects.get(tool_request_id=request.json()["id"])
+    assert handoff.receipt_verification == "code"
 
 
 def test_worker_transfer_and_return_update_only_the_correct_authorities(custody):

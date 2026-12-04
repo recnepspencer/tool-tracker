@@ -3340,6 +3340,27 @@
         "title": "ModelView",
         "type": "object"
       },
+      "NoteInput": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "minimum": 1,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expected_revision"
+        ],
+        "title": "NoteInput",
+        "type": "object"
+      },
       "OwnershipInput": {
         "additionalProperties": false,
         "properties": {
@@ -4694,6 +4715,18 @@
             "format": "uuid",
             "title": "Request Key",
             "type": "string"
+          },
+          "unit_code": {
+            "anyOf": [
+              {
+                "maxLength": 12,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Code"
           }
         },
         "required": [
@@ -9017,7 +9050,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReceiptInput"
+                "$ref": "#/components/schemas/NoteInput"
               }
             }
           },

@@ -2,8 +2,6 @@ import type { Model } from './client';
 import { Button, OverlayDialog, TextAreaField } from './kit';
 import { useQueueDecision, useQueuePermissions } from './operations-state';
 import type { QueueEntry } from './queue-groups';
-import { ReceiptProofFields, useReceiptProof } from './receipt-proof';
-import { useCompany } from './session';
 
 const requestOutcomes: Record<Model<'RequestView'>['status'], string> = {
   pending: '',
@@ -15,7 +13,8 @@ const requestOutcomes: Record<Model<'RequestView'>['status'], string> = {
 
 /**
  * A tool request with its note, and the approve, decline and withdraw options the viewer has.
- * Approving hands the tool over; a coded tool's code is shown and confirmed first.
+ * Approving hands the tool over. A coded tool was asked for by its code, which is shown so the right
+ * unit goes out.
  */
 export function RequestReviewDialog({
   request,
@@ -30,14 +29,11 @@ export function RequestReviewDialog({
   toolName: string;
   onClose(): void;
 }) {
-  const c = useCompany();
   const decision = useQueueDecision();
-  const proof = useReceiptProof(c.company_id);
   const allowed = useQueuePermissions().request(request);
   const open = request.status === 'pending' || request.status === 'approved';
   const handingOver = request.status === 'pending' && allowed.approve && request.requires_unit_code;
-  const decide = (action: 'approve' | 'reject' | 'withdraw') =>
-    void decision.decideRequest(request, action, onClose, action === 'approve' && handingOver ? proof.body : undefined);
+  const decide = (action: 'approve' | 'reject' | 'withdraw') => void decision.decideRequest(request, action, onClose);
   const status = entry?.status || requestOutcomes[request.status];
   return (
     <OverlayDialog
@@ -58,18 +54,13 @@ export function RequestReviewDialog({
           {request.requester_name} can no longer take tools. You can still decline the request.
         </p>
       )}
-      {handingOver && (
-        <>
-          {asset?.unit_code && (
-            <div className="unit-code-card">
-              <div className="unit-code-card__text">
-                <span>Hand over the unit labeled</span>
-                <strong>{asset.unit_code}</strong>
-              </div>
-            </div>
-          )}
-          <ReceiptProofFields proof={proof} disabled={decision.busy} />
-        </>
+      {handingOver && asset?.unit_code && (
+        <div className="unit-code-card">
+          <div className="unit-code-card__text">
+            <span>{request.requester_name} asked for the unit labeled</span>
+            <strong>{asset.unit_code}</strong>
+          </div>
+        </div>
       )}
       {(allowed.approve || allowed.reject || allowed.withdraw) && (
         <TextAreaField
@@ -101,7 +92,7 @@ export function RequestReviewDialog({
           </Button>
         )}
         {allowed.approve && (
-          <Button disabled={decision.busy || (handingOver && !proof.ready)} onClick={() => decide('approve')}>
+          <Button disabled={decision.busy} onClick={() => decide('approve')}>
             {decision.busy ? 'Saving…' : 'Approve'}
           </Button>
         )}

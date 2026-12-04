@@ -10,7 +10,7 @@ from .queries import assets_with_availability, unavailable_reason
 
 
 @transaction.atomic
-def request_tool(*, identity, company_id, asset_id, request_key, note):
+def request_tool(*, identity, company_id, asset_id, request_key, note, unit_code=None):
     # Global write order for this slice: membership, asset, warehouse.
     # Future role/access writers lock their membership; custody/condition writers
     # lock their asset. Requests never modify custody or claim a reservation.
@@ -35,6 +35,18 @@ def request_tool(*, identity, company_id, asset_id, request_key, note):
     reason = unavailable_reason(asset)
     if reason is not None:
         raise conflict("This tool cannot currently be requested.", code=reason)
+    # The worker names a coded unit by the code on its label, so they get that exact tool.
+    if asset.tool_model.requires_unit_code:
+        typed = (unit_code or "").strip().upper()
+        if not typed:
+            raise conflict(
+                "Enter the code on this tool's label to request it.", code="unit_code_required"
+            )
+        if typed != asset.unit_code:
+            raise conflict(
+                "That code belongs to a different tool. Check the label and try again.",
+                code="unit_code_mismatch",
+            )
     existing = ToolRequest.objects.filter(
         requester=member, asset=asset, status__in=["pending", "approved"]
     ).first()
