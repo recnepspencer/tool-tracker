@@ -57,6 +57,7 @@ jobs:
           enable-cache: false
       - name: Install locked dependencies with read-only CleanForce access
         env:
+          GITHUB_API_TOKEN: ${{ github.token }}
           CLEANFORCE_DEPLOY_KEY: ${{ secrets.CLEANFORCE_DEPLOY_KEY }}
         run: |
           test -n "$CLEANFORCE_DEPLOY_KEY" || { echo "CLEANFORCE_DEPLOY_KEY is required"; exit 1; }
@@ -65,7 +66,9 @@ jobs:
           hosts="$RUNNER_TEMP/cleanforce-known-hosts"
           trap 'rm -f "$key" "$hosts"; git config --global --unset-all url."ssh://git@github.com/recnepspencer/CleanForce".insteadOf || true' EXIT
           printf '%s\n' "$CLEANFORCE_DEPLOY_KEY" > "$key"
-          curl --fail --silent --show-error https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' > "$hosts"
+          # Authenticated and retried: GitHub refuses anonymous API calls from busy shared runners.
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 -H "Authorization: Bearer $GITHUB_API_TOKEN" https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' > "$hosts"
+          grep -q '^github.com ssh-' "$hosts"
           git config --global url."ssh://git@github.com/recnepspencer/CleanForce".insteadOf "https://github.com/recnepspencer/CleanForce"
           export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$hosts"
           uv sync --locked
