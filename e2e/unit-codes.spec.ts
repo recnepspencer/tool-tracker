@@ -168,10 +168,7 @@ test('a tool that requires its code is accepted with it or a photo, and labels p
   }
 });
 
-test('approving a request for a coded tool shows its code and hands it over once the code matches', async ({
-  page,
-  browser,
-}) => {
+test('a worker asks for a coded tool by its code, and the warehouse just approves', async ({ page, browser }) => {
   const fixture = await workspace(page);
   const model = (await (await page.request.get(`${fixture.base}/tool-models`)).json()).items[0];
   await command(page.request, `${fixture.base}/tool-models/${model.id}/update`, {
@@ -185,33 +182,36 @@ test('approving a request for a coded tool shows its code and hands it over once
   const tool = async (id: string) => await (await page.request.get(`${fixture.base}/tools/${id}`)).json();
   const code = (await tool(fixture.asset.id)).unit_code as string;
   const other = (await tool(fixture.second.id)).unit_code as string;
-  const workerContext = await browser.newContext({ baseURL: 'http://127.0.0.1:4173' });
+  const workerContext = await browser.newContext({
+    baseURL: 'http://127.0.0.1:4173',
+    viewport: { width: 390, height: 844 },
+  });
   try {
     const worker = await workerContext.newPage();
     await invitedMember(page, worker, fixture.base, 'foreman', 'Field operator');
-    // The list shows a required code beside the tool's name.
+    // Managers read every code off the list; the worker never sees it in the app.
     await page.goto('/app/tools');
     await page.getByRole('button', { name: 'Expand Hammer drill, 2 tools', exact: true }).click();
     await expect(page.getByLabel(`Code ${code}`, { exact: true })).toBeVisible();
-    await worker.goto(`/app/checkout/${fixture.asset.id}?action=request`);
-    await worker.getByRole('button', { name: 'Request from Main warehouse', exact: true }).click();
-    await expect(worker.getByRole('form', { name: 'Action details', exact: true })).toHaveCount(0);
 
-    await page.setViewportSize({ width: 390, height: 844 });
+    await worker.goto(`/app/checkout/${fixture.asset.id}?action=request`);
+    const form = worker.getByRole('form', { name: 'Action details', exact: true });
+    await expect(form.getByText(code, { exact: true })).toHaveCount(0);
+    await form.getByLabel('Code on the tool', { exact: true }).fill(other);
+    await form.getByRole('button', { name: 'Request from Main warehouse', exact: true }).click();
+    await expect(form.getByRole('alert')).toContainText('That code belongs to a different tool');
+    await worker.screenshot({ path: `${shots}/unit-codes-request.png` });
+    await form.getByLabel('Code on the tool', { exact: true }).fill(code.toLowerCase());
+    await form.getByRole('button', { name: 'Request from Main warehouse', exact: true }).click();
+    await expect(form).toHaveCount(0);
+
+    // The warehouse sees which unit was asked for and approves with one tap; the tool moves at once.
     await page.goto('/app/operations');
-    // The row's Approve opens the review, where the code is asked for.
-    await page.getByRole('button', { name: 'Approve request for Hammer drill', exact: true }).click();
+    await page.getByRole('button', { name: 'Review request for Hammer drill', exact: true }).click();
     const review = page.getByRole('dialog', { name: 'Review Hammer drill', exact: true });
-    await expect(review.getByText('Hand over the unit labeled', { exact: true })).toBeVisible();
     await expect(review.getByText(code, { exact: true })).toBeVisible();
-    const approve = review.getByRole('button', { name: 'Approve', exact: true });
-    await expect(approve).toBeDisabled();
-    await review.getByLabel('Code on the tool', { exact: true }).fill(other);
-    await approve.click();
-    await expect(review.getByRole('alert')).toContainText('That code belongs to a different tool');
-    await page.screenshot({ path: `${shots}/unit-codes-approve.png` });
-    await review.getByLabel('Code on the tool', { exact: true }).fill(code);
-    await approve.click();
+    await expect(review.getByLabel('Code on the tool', { exact: true })).toHaveCount(0);
+    await review.getByRole('button', { name: 'Approve', exact: true }).click();
     await expect(review).toHaveCount(0);
     expect((await tool(fixture.asset.id)).holder_name).toBe('Field operator');
   } finally {

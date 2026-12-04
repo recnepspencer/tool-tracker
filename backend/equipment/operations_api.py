@@ -415,7 +415,7 @@ def request_decide(
     company_id: UUID,
     request_id: UUID,
     action: Literal["approve", "reject", "withdraw"],
-    data: ReceiptInput,
+    data: NoteInput,
 ):
     return request_decisions.decide_request(
         current_identity(request), company_id, request_id, action, data

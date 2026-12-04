@@ -142,3 +142,45 @@ export function ReceiptProofFields({ proof, disabled = false }: { proof: Receipt
     </div>
   );
 }
+
+/** A coded tool is asked for by the code on its label, so the worker gets that exact unit. */
+export function RequestCodeField() {
+  const [code, setCode] = useState('');
+  const [scanning, setScanning] = useState(false);
+  return (
+    <div className="receipt-proof detail-action-field">
+      <div className="receipt-proof__lead">
+        <strong>Enter this tool’s code</strong>
+        <span>It’s on the tool’s label, and it tells the warehouse exactly which one you want.</span>
+      </div>
+      <div className="receipt-proof__code">
+        <TextField
+          label="Code on the tool"
+          name="unit_code"
+          value={code}
+          onChange={(value) => setCode(value.toUpperCase())}
+          required
+          maxLength={12}
+          autoCapitalize="characters"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder="e.g. F8NE"
+        />
+        <button type="button" className="receipt-proof__scan" onClick={() => setScanning(true)}>
+          <ScanLine aria-hidden="true" />
+          Scan label
+        </button>
+      </div>
+      {scanning && (
+        <CodeScanner
+          onClose={() => setScanning(false)}
+          onCode={(value) => {
+            setCode(value);
+            setScanning(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}

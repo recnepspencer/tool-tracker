@@ -222,7 +222,7 @@ def test_requiring_the_code_for_a_model_keeps_the_codes_its_units_have(world, pa
     assert set(codes) == {"F8NE", "K2PM"}
 
 
-def test_a_tool_whose_code_is_not_required_gets_one_anyone_can_see_and_search(
+def test_a_worker_finds_a_tool_by_its_label_code_but_sees_codes_only_on_tools_they_hold(
     world, password_hash, api_client
 ):
     manager = login_client(member_in(world.company, password_hash, "manager").user)
@@ -238,7 +238,8 @@ def test_a_tool_whose_code_is_not_required_gets_one_anyone_can_see_and_search(
     ).json()
     code = registered["unit_code"]
     assert len(code) == 4
-    assert api_client.get(f"{base}/tools/{registered['id']}").json()["unit_code"] == code
+    # Codes are read off the label in person; the app doesn't list them for workers.
+    assert api_client.get(f"{base}/tools/{registered['id']}").json()["unit_code"] is None
 
     def search():
         found = api_client.get(f"{base}/tools", {"search": code.lower()}).json()["items"]

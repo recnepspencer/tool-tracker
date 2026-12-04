@@ -14,13 +14,13 @@ from .access import active_warehouse, lock_asset, require_warehouse_authority
 from .events import asset_event_metadata
 from .handoffs import current_custody, ensure_transferable, move_custody
 from .models import CustodyHandoff, ToolRequest
-from .unit_codes import verify_receipt
 
 
 @transaction.atomic
 def decide_request(identity, company_id, request_id, action, data):
     """Approving a request hands the tool over: the tool is already in the warehouse, so the
-    requester holds it from that moment, with no separate pickup to accept."""
+    requester holds it from that moment, with no separate pickup to accept. A coded tool was
+    requested by its code, so the requester has already confirmed which unit it is."""
     reference = ToolRequest.objects.filter(company_id=company_id, pk=request_id).first()
     if reference is None:
         raise not_found("Request not found.")
@@ -60,7 +60,7 @@ def decide_request(identity, company_id, request_id, action, data):
             )
         if CustodyHandoff.objects.filter(asset=asset, status="pending").exists():
             raise conflict("Tool already has a pending handoff.", code="handoff_pending")
-        verification, photo = verify_receipt(member, asset, data)
+        verification = "code" if asset.tool_model.requires_unit_code else ""
         now = timezone.now()
         handoff = CustodyHandoff.objects.create(
             company_id=company_id,
@@ -75,7 +75,6 @@ def decide_request(identity, company_id, request_id, action, data):
             resolved_at=now,
             resolved_by=member,
             receipt_verification=verification,
-            receipt_photo=photo,
         )
         move_custody(asset, source, member_id=result.requester_id)
         record_company_event(

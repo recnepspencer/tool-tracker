@@ -2647,6 +2647,16 @@ export interface components {
       /** Revision */
       revision: number;
     };
+    /** NoteInput */
+    NoteInput: {
+      /** Expected Revision */
+      expected_revision: number;
+      /**
+       * Note
+       * @default
+       */
+      note: string;
+    };
     /** OwnershipInput */
     OwnershipInput: {
       /**
@@ -3169,6 +3179,8 @@ export interface components {
        * Format: uuid
        */
       request_key: string;
+      /** Unit Code */
+      unit_code?: string | null;
     };
     /** RequestPage */
     RequestPage: {
@@ -5331,7 +5343,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['ReceiptInput'];
+        'application/json': components['schemas']['NoteInput'];
       };
     };
     responses: {
