@@ -2751,6 +2751,17 @@
             "title": "Name",
             "type": "string"
           },
+          "procore_project_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Procore Project Id"
+          },
           "revision": {
             "title": "Revision",
             "type": "integer"
@@ -2760,7 +2771,8 @@
           "id",
           "name",
           "archived_at",
-          "revision"
+          "revision",
+          "procore_project_id"
         ],
         "title": "JobView",
         "type": "object"
@@ -3811,6 +3823,125 @@
           "logo_id"
         ],
         "title": "PendingCompanyView",
+        "type": "object"
+      },
+      "ProcoreConnectionInput": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "minimum": 1,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "procore_company_id": {
+            "anyOf": [
+              {
+                "maximum": 9223372036854775807,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Procore Company Id"
+          }
+        },
+        "required": [
+          "expected_revision"
+        ],
+        "title": "ProcoreConnectionInput",
+        "type": "object"
+      },
+      "ProcoreConnectionView": {
+        "properties": {
+          "archived_count": {
+            "title": "Archived Count",
+            "type": "integer"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "created_count": {
+            "title": "Created Count",
+            "type": "integer"
+          },
+          "last_attempt_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Attempt At"
+          },
+          "last_error": {
+            "title": "Last Error",
+            "type": "string"
+          },
+          "last_error_code": {
+            "title": "Last Error Code",
+            "type": "string"
+          },
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced At"
+          },
+          "procore_company_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Procore Company Id"
+          },
+          "project_count": {
+            "title": "Project Count",
+            "type": "integer"
+          },
+          "renamed_count": {
+            "title": "Renamed Count",
+            "type": "integer"
+          },
+          "restored_count": {
+            "title": "Restored Count",
+            "type": "integer"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "configured",
+          "procore_company_id",
+          "revision",
+          "last_attempt_at",
+          "last_synced_at",
+          "last_error_code",
+          "last_error",
+          "project_count",
+          "created_count",
+          "renamed_count",
+          "archived_count",
+          "restored_count"
+        ],
+        "title": "ProcoreConnectionView",
         "type": "object"
       },
       "ProviderList": {
@@ -8305,6 +8436,113 @@
         "summary": "Permission Matrix",
         "tags": [
           "company and people"
+        ]
+      }
+    },
+    "/api/companies/{company_id}/procore": {
+      "get": {
+        "operationId": "work_api_procore_read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcoreConnectionView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Procore Read",
+        "tags": [
+          "work"
+        ]
+      },
+      "post": {
+        "operationId": "work_api_procore_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcoreConnectionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcoreConnectionView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Procore Update",
+        "tags": [
+          "work"
+        ]
+      }
+    },
+    "/api/companies/{company_id}/procore/sync": {
+      "post": {
+        "operationId": "work_api_procore_sync",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcoreConnectionView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Procore Sync",
+        "tags": [
+          "work"
         ]
       }
     },

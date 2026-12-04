@@ -114,6 +114,15 @@
   color: var(--muted);
   font-size: var(--text-md);
 }
+/* Marks jobs the Procore sync owns, in the list and on the job's page. */
+.experience .procore-mark {
+  background: var(--blue-bg);
+  border-radius: var(--radius-pill);
+  color: var(--blue);
+  font-size: var(--text-sm);
+  padding: 0 var(--space-6);
+  white-space: nowrap;
+}
 .experience .job-facts {
   display: grid;
   gap: var(--space-8);

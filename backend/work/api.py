@@ -12,7 +12,7 @@ from pydantic import Field
 from companies.access import capabilities, require_member
 from config.contracts import CommandInput, PageInput, RevisionInput, paginate
 
-from . import jobs, participation
+from . import jobs, participation, procore
 from .models import Job, JobAssignment, JobParticipationRequest
 
 router = Router(tags=["work"])
@@ -33,11 +33,34 @@ class JobView(Schema):
     name: str
     archived_at: datetime | None
     revision: int
+    # Set when the Procore sync made this job; Procore then owns its name and archiving.
+    procore_project_id: int | None
 
 
 class JobPage(Schema):
     items: list[JobView]
     next_offset: int | None
+
+
+class ProcoreConnectionView(Schema):
+    # Whether this server has Procore credentials at all; without them nothing can sync.
+    configured: bool
+    procore_company_id: int | None
+    revision: int
+    last_attempt_at: datetime | None
+    last_synced_at: datetime | None
+    last_error_code: str
+    last_error: str
+    project_count: int
+    created_count: int
+    renamed_count: int
+    archived_count: int
+    restored_count: int
+
+
+class ProcoreConnectionInput(RevisionInput):
+    # Empty disconnects; jobs it made become ordinary jobs.
+    procore_company_id: int | None = Field(default=None, ge=1, le=2**63 - 1)
 
 
 class ParticipationPolicyView(Schema):
@@ -180,6 +203,20 @@ def job_update(request: HttpRequest, company_id: UUID, job_id: UUID, data: JobUp
     return jobs.update_job(current_identity(request), company_id, job_id, data)
 
 
+def procore_read(request: HttpRequest, company_id: UUID):
+    return procore.read_connection(current_identity(request), company_id)
+
+
+@csrf_protect
+def procore_update(request: HttpRequest, company_id: UUID, data: ProcoreConnectionInput):
+    return procore.update_connection(current_identity(request), company_id, data)
+
+
+@csrf_protect
+def procore_sync(request: HttpRequest, company_id: UUID):
+    return procore.sync_now(current_identity(request), company_id)
+
+
 def policy_read(request: HttpRequest, company_id: UUID):
     return participation.read_policy(current_identity(request), company_id)
 
@@ -282,6 +319,27 @@ define_http_endpoint(
     path="/companies/{company_id}/jobs/{job_id}/update",
     endpoint=job_update,
     response=JobView,
+)
+define_http_endpoint(
+    router,
+    method="get",
+    path="/companies/{company_id}/procore",
+    endpoint=procore_read,
+    response=ProcoreConnectionView,
+)
+define_http_endpoint(
+    router,
+    method="post",
+    path="/companies/{company_id}/procore",
+    endpoint=procore_update,
+    response=ProcoreConnectionView,
+)
+define_http_endpoint(
+    router,
+    method="post",
+    path="/companies/{company_id}/procore/sync",
+    endpoint=procore_sync,
+    response=ProcoreConnectionView,
 )
 define_http_endpoint(
     router,

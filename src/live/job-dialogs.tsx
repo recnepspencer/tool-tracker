@@ -55,6 +55,7 @@ export function JobSheet({ job, state, review }: { job: Job; state: JobsState; r
       <header className="job-sheet__head">
         <h2>{job.name}</h2>
         {job.archived_at ? <span className="job-sheet__status">Archived</span> : null}
+        {job.procore_project_id ? <ProcoreMark /> : null}
       </header>
       <dl className="job-facts" aria-label="Overview">
         <div>
@@ -108,9 +109,26 @@ export function JobSheet({ job, state, review }: { job: Job; state: JobsState; r
   );
 }
 
+/** Synced jobs carry this; Procore decides their name and whether they are running. */
+export function ProcoreMark() {
+  return (
+    <span className="procore-mark" title="Name and status come from Procore">
+      From Procore
+    </span>
+  );
+}
+
 /** The job's name and whether it is still running. Managers only. */
 function JobDetails({ job, state }: { job: Job; state: JobsState }) {
   const { c, archive } = state;
+  if (job.procore_project_id)
+    return (
+      <p className="jobs-muted">
+        {job.archived_at
+          ? 'This job comes from Procore and was archived because its project closed there. It comes back when the project is active again.'
+          : 'This job comes from Procore. Rename or close the project in Procore and the job follows on the next sync. You can still choose who works on it.'}
+      </p>
+    );
   return (
     <>
       <CommandForm

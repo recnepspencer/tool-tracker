@@ -103,6 +103,14 @@ GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
 MICROSOFT_CLIENT_ID = os.getenv("MICROSOFT_CLIENT_ID", "")
 MICROSOFT_CLIENT_SECRET = os.getenv("MICROSOFT_CLIENT_SECRET", "")
+# One Procore app (a Developer Managed Service Account) serves every company that installs it,
+# so its credentials are server settings, never stored per company or sent to the browser.
+# For Procore's developer sandbox use https://sandbox.procore.com and
+# https://login-sandbox.procore.com with the sandbox credentials.
+PROCORE_CLIENT_ID = os.getenv("PROCORE_CLIENT_ID", "")
+PROCORE_CLIENT_SECRET = os.getenv("PROCORE_CLIENT_SECRET", "")
+PROCORE_API_URL = os.getenv("PROCORE_API_URL", "https://api.procore.com").rstrip("/")
+PROCORE_LOGIN_URL = os.getenv("PROCORE_LOGIN_URL", "https://login.procore.com").rstrip("/")
 if DEBUG and os.getenv("NELSON_FAST_PASSWORD_HASHING") == "1":
     # Browser suites create many accounts; production-strength hashing would dominate their runtime.
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
