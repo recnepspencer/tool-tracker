@@ -57,6 +57,7 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       - name: Build the immutable application image
         env:
+          GITHUB_API_TOKEN: ${{ github.token }}
           CLEANFORCE_DEPLOY_KEY: ${{ secrets.CLEANFORCE_DEPLOY_KEY }}
         run: |
           umask 077
@@ -64,7 +65,9 @@ jobs:
           trap 'rm -f "$key"' EXIT
           printf '%s\n' "$CLEANFORCE_DEPLOY_KEY" | tr -d '\r' > "$key"
           ssh-keygen -y -f "$key" > /dev/null
-          curl --fail --silent --show-error https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' > "$RUNNER_TEMP/github_known_hosts"
+          # Authenticated and retried: GitHub refuses anonymous API calls from busy shared runners.
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 -H "Authorization: Bearer $GITHUB_API_TOKEN" https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' > "$RUNNER_TEMP/github_known_hosts"
+          grep -q '^github.com ssh-' "$RUNNER_TEMP/github_known_hosts"
           docker buildx build --load --tag "nelson-app:$GITHUB_SHA" \
             --build-arg "RELEASE_SHA=$GITHUB_SHA" \
             --secret "id=cleanforce_key,src=$key" \
