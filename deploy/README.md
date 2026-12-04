@@ -33,10 +33,14 @@ The deploy step pipes these to the host on stdin and writes `/srv/nelson/shared/
 | `MAIL_FROM`                                       | variable          | Optional; defaults to `Tool Tracker <noreply@<domain>>` |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`       | variable / secret | Google Cloud OAuth client                               |
 | `MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET` | variable / secret | Microsoft Entra app registration                        |
+| `PROCORE_CLIENT_ID` / `PROCORE_CLIENT_SECRET`     | variable / secret | Procore Developer Portal, your app, Credentials tab     |
+| `PROCORE_API_URL` / `PROCORE_LOGIN_URL`           | variable          | Optional; default to Procore production (see below)     |
 
 Set them with `gh secret set NAME` and `gh variable set NAME` (each prompts for the value, keeping it out of shell history), then redeploy.
 
 **Brevo.** Add and authenticate the domain under Senders, Domains & Dedicated IPs (it gives the SPF, DKIM and DMARC records). DigitalOcean blocks outbound SMTP, so the app uses Brevo's HTTPS API. Mail to reserved test domains such as `example.com` or `.test` still goes to Mailpit, so the deployed checks never bounce off the Brevo account.
+
+**Procore.** One Procore app serves every company. In the [Procore Developer Portal](https://developers.procore.com), create an app, create a version with the Data Connector components User Level Authentication and Service Account Authentication (a Developer Managed Service Account), give the service account read-only access to the tools it needs, save, and promote the version to production. The production client ID and secret on the app's Credentials tab are `PROCORE_CLIENT_ID` and `PROCORE_CLIENT_SECRET`. To try it against the app's Developer Sandbox instead, use the sandbox credentials with `PROCORE_API_URL=https://sandbox.procore.com` and `PROCORE_LOGIN_URL=https://login-sandbox.procore.com`. Each customer then installs the app in their Procore company (Company Admin, App Management, Install App, Install Custom App, with the production installation key), chooses the projects it may see, and enters their Procore company ID (the number after `app.procore.com/` when they open their company) in Tool Tracker's Settings. Syncs log only company IDs and error codes.
 
 **Google.** In Google Cloud, configure the OAuth consent screen (External; scopes `openid`, `email`, `profile`; publish it), then create an OAuth client of type Web application with redirect URI `https://<domain>/api/auth/providers/google/callback`.
 
@@ -50,7 +54,7 @@ A provider never creates an account on its own. A new person still needs an invi
 
 Fingerprint-named frontend assets are retained in a shared directory so an older open tab can load its chunks after deployment. The current frontend and API use the same release.
 
-Daily maintenance cleans expired tokens and unattached photos. This is a testing host, so deploys and maintenance keep no backups. DigitalOcean Droplet backups provide a separate whole-host recovery path; confirm the selected policy in DigitalOcean. Monitor disk usage before pruning old release bundles/images.
+Daily maintenance cleans expired tokens and unattached photos. Every 30 minutes `nelson-procore-sync.timer` syncs jobs for companies that entered a Procore company ID; release.sh installs it. This is a testing host, so deploys and maintenance keep no backups. DigitalOcean Droplet backups provide a separate whole-host recovery path; confirm the selected policy in DigitalOcean. Monitor disk usage before pruning old release bundles/images.
 
 An application rollback is valid only when the previous image is compatible with the migrated schema. Otherwise restore the matching database/photo backup during maintenance. Do not blindly reverse migrations. Images, release files and pre-deploy backups are retained for recovery.
 

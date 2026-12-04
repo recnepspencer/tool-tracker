@@ -11,6 +11,38 @@ class Job(CompanyRecord):
     name = models.CharField(max_length=200)
     archived_at = models.DateTimeField(null=True)
     revision = models.PositiveIntegerField(default=1)
+    # Set only on jobs the Procore sync made. The sync owns their name and archiving; people
+    # still staff them here. Procore IDs can outgrow 32 bits in newer regions.
+    procore_project_id = models.BigIntegerField(null=True, blank=True)
+
+    class Meta(CompanyRecord.Meta):
+        constraints = [
+            *CompanyRecord.Meta.constraints,
+            models.UniqueConstraint(
+                fields=["company", "procore_project_id"], name="job_procore_project_unique"
+            ),
+        ]
+
+
+class ProcoreConnection(models.Model):
+    """A company's link to its Procore account and how the last project sync went.
+
+    The client ID and secret are server settings shared by every company, so nothing here is
+    secret. The row is also the per-company sync lock.
+    """
+
+    company = models.OneToOneField("companies.Company", primary_key=True, on_delete=models.PROTECT)
+    procore_company_id = models.BigIntegerField(null=True, blank=True)
+    revision = models.PositiveIntegerField(default=1)
+    last_attempt_at = models.DateTimeField(null=True, blank=True)
+    last_synced_at = models.DateTimeField(null=True, blank=True)
+    last_error_code = models.CharField(max_length=40, blank=True)
+    last_error = models.CharField(max_length=500, blank=True)
+    project_count = models.PositiveIntegerField(default=0)
+    created_count = models.PositiveIntegerField(default=0)
+    renamed_count = models.PositiveIntegerField(default=0)
+    archived_count = models.PositiveIntegerField(default=0)
+    restored_count = models.PositiveIntegerField(default=0)
 
 
 class JobAssignmentPolicy(models.Model):

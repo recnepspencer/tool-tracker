@@ -1,5 +1,5 @@
 import { errorMessage, type Model } from './client';
-import { AddJobDialog, ArchiveJobDialog, JobSheet } from './job-dialogs';
+import { AddJobDialog, ArchiveJobDialog, JobSheet, ProcoreMark } from './job-dialogs';
 import { MyJobsList } from './job-participation';
 import { JobRequests, RequestHistoryLink } from './job-requests';
 import { StaffingDialog } from './job-roster';
@@ -76,6 +76,7 @@ function JobDirectory({ state }: { state: JobsState }) {
             id: job.id,
             title: job.name,
             detail: jobSummary(state, job),
+            meta: job.procore_project_id ? <ProcoreMark /> : undefined,
             label: `Open ${job.name}`,
           }))}
           empty={

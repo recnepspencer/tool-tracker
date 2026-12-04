@@ -911,6 +911,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/companies/{company_id}/procore': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Procore Read */
+    get: operations['work_api_procore_read'];
+    put?: never;
+    /** Procore Update */
+    post: operations['work_api_procore_update'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/companies/{company_id}/procore/sync': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Procore Sync */
+    post: operations['work_api_procore_sync'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/companies/{company_id}/reconciliations': {
     parameters: {
       query?: never;
@@ -2515,6 +2550,8 @@ export interface components {
       id: string;
       /** Name */
       name: string;
+      /** Procore Project Id */
+      procore_project_id: number | null;
       /** Revision */
       revision: number;
     };
@@ -2986,6 +3023,40 @@ export interface components {
       company_name: string;
       /** Logo Id */
       logo_id: string | null;
+    };
+    /** ProcoreConnectionInput */
+    ProcoreConnectionInput: {
+      /** Expected Revision */
+      expected_revision: number;
+      /** Procore Company Id */
+      procore_company_id?: number | null;
+    };
+    /** ProcoreConnectionView */
+    ProcoreConnectionView: {
+      /** Archived Count */
+      archived_count: number;
+      /** Configured */
+      configured: boolean;
+      /** Created Count */
+      created_count: number;
+      /** Last Attempt At */
+      last_attempt_at: string | null;
+      /** Last Error */
+      last_error: string;
+      /** Last Error Code */
+      last_error_code: string;
+      /** Last Synced At */
+      last_synced_at: string | null;
+      /** Procore Company Id */
+      procore_company_id: number | null;
+      /** Project Count */
+      project_count: number;
+      /** Renamed Count */
+      renamed_count: number;
+      /** Restored Count */
+      restored_count: number;
+      /** Revision */
+      revision: number;
     };
     /** ProviderList */
     ProviderList: {
@@ -5187,6 +5258,76 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['CapabilityView'][];
+        };
+      };
+    };
+  };
+  work_api_procore_read: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        company_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProcoreConnectionView'];
+        };
+      };
+    };
+  };
+  work_api_procore_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        company_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProcoreConnectionInput'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProcoreConnectionView'];
+        };
+      };
+    };
+  };
+  work_api_procore_sync: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        company_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProcoreConnectionView'];
         };
       };
     };

@@ -91,4 +91,23 @@ here=(--resolve "$domain:443:127.0.0.1" --retry 5 --retry-delay 1 --retry-all-er
 curl --fail --silent --show-error "${here[@]}" "https://$domain/healthz"
 [[ $(curl --fail --silent --show-error "${here[@]}" "https://$domain/__release") == "$sha" ]]
 systemctl enable --now nelson-maintenance.timer
+# Written on each release rather than at bootstrap, so hosts set up before the Procore sync get it.
+cat > /etc/systemd/system/nelson-procore-sync.service <<'EOF'
+[Unit]
+Description=Sync jobs with Procore projects
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /srv/nelson/current/deploy/procore-sync.sh
+EOF
+cat > /etc/systemd/system/nelson-procore-sync.timer <<'EOF'
+[Unit]
+Description=Sync jobs with Procore projects every 30 minutes
+[Timer]
+OnCalendar=*:0/30
+RandomizedDelaySec=120
+[Install]
+WantedBy=timers.target
+EOF
+systemctl daemon-reload
+systemctl enable --now nelson-procore-sync.timer
 echo "Release $sha is live at https://$domain"
