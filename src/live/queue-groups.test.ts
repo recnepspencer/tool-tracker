@@ -24,6 +24,7 @@ function request(overrides: Partial<Request> = {}): Request {
     asset_id: 'drill',
     requester_id: 'ray',
     requester_name: 'Ray',
+    requires_unit_code: false,
     source_custody_id: 'c1',
     status: 'pending',
     note: '',
@@ -89,7 +90,7 @@ describe('groupQueue', () => {
     expect(groups.waiting).toMatchObject([
       {
         title: 'You asked for the Hammer drill from Main warehouse',
-        status: 'Waiting for Main warehouse to release it',
+        status: 'Waiting for Main warehouse to approve it',
         actions: ['withdraw'],
       },
     ]);
@@ -226,7 +227,7 @@ describe('queueHistory', () => {
     const entries = queueHistory([fulfilled, request()], [pickup, declined, handoff()], names);
     expect(entries.map((entry) => [entry.title, entry.outcome])).toEqual([
       ['Ana sent the Clamp meter to Main warehouse', 'Declined'],
-      ['Ray asked for the Hammer drill from Main warehouse', 'Picked up'],
+      ['Ray asked for the Hammer drill from Main warehouse', 'Handed over'],
     ]);
     expect(entries[1]!.note).toBe('Got it');
   });

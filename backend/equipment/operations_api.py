@@ -375,7 +375,7 @@ def requests_list(
 ):
     member = require_member(current_identity(request), company_id, "tools.read")
     query = ToolRequest.objects.filter(company_id=company_id).select_related(
-        "source_custody", "requester__person"
+        "source_custody", "requester__person", "asset__tool_model"
     )
     if "tools.manage" not in capabilities(member):
         grants = WarehouseRoleGrant.objects.filter(
@@ -401,7 +401,7 @@ def request_decide(
     company_id: UUID,
     request_id: UUID,
     action: Literal["approve", "reject", "withdraw"],
-    data: NoteInput,
+    data: ReceiptInput,
 ):
     return request_decisions.decide_request(
         current_identity(request), company_id, request_id, action, data

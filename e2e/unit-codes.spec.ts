@@ -4,16 +4,13 @@ import { chooseOption, command, invitedMember, workspace, test } from './support
 type Fixture = Awaited<ReturnType<typeof workspace>>;
 const shots = process.env.NELSON_BROWSER_RESULTS ?? 'artifacts/browser-results';
 
-// The foreman asks for a unit and the owner releases it, leaving a pickup for the foreman to accept.
-async function releaseTo(owner: Page, worker: Page, fixture: Fixture, assetId: string) {
-  await worker.goto(`/app/checkout/${assetId}?action=request`);
-  await worker.getByRole('button', { name: 'Request from Main warehouse', exact: true }).click();
-  await expect(worker.getByRole('form', { name: 'Action details', exact: true })).toHaveCount(0);
-  const open = (await (await owner.request.get(`${fixture.base}/tool-requests?pending=true`)).json()).items;
-  const request = open.find((item: { asset_id: string }) => item.asset_id === assetId);
-  await command(owner.request, `${fixture.base}/tool-requests/${request.id}/approve`, {
-    expected_revision: request.revision,
-    note: '',
+// The owner sends a unit to the foreman, leaving a transfer for the foreman to accept.
+async function sendTo(owner: Page, fixture: Fixture, assetId: string, memberId: string) {
+  const asset = await (await owner.request.get(`${fixture.base}/tools/${assetId}`)).json();
+  await command(owner.request, `${fixture.base}/tools/${assetId}/handoffs`, {
+    request_key: crypto.randomUUID(),
+    expected_revision: asset.revision,
+    destination_membership_id: memberId,
   });
 }
 /** The whole control can be seen and reached as it stands, with nothing covering its top, middle or bottom. */
@@ -112,10 +109,10 @@ test('a tool that requires its code is accepted with it or a photo, and labels p
   });
   try {
     const worker = await workerContext.newPage();
-    await invitedMember(page, worker, fixture.base, 'foreman', 'Field operator');
+    const member = await invitedMember(page, worker, fixture.base, 'foreman', 'Field operator');
 
     // The code: a wrong one is refused, the right one takes custody.
-    await releaseTo(page, worker, fixture, fixture.asset.id);
+    await sendTo(page, fixture, fixture.asset.id, member.id);
     let sheet = await openReview(worker);
     const accept = worker.getByRole('button', { name: 'Accept — take custody', exact: true });
     await expect(sheet.getByText(first, { exact: true })).toHaveCount(0);
@@ -146,7 +143,7 @@ test('a tool that requires its code is accepted with it or a photo, and labels p
     expect((await tool(fixture.asset.id)).holder_name).toBe('Field operator');
 
     // The scanner says so when there is no camera to use.
-    await releaseTo(page, worker, fixture, fixture.second.id);
+    await sendTo(page, fixture, fixture.second.id, member.id);
     sheet = await openReview(worker);
     await sheet.getByRole('button', { name: 'Scan label', exact: true }).click();
     const scanner = worker.getByRole('dialog', { name: "Scan the tool's label", exact: true });
@@ -166,6 +163,57 @@ test('a tool that requires its code is accepted with it or a photo, and labels p
     await expect(page.getByText('Accepted by photo', { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'View photo', exact: true })).toBeVisible();
     await page.screenshot({ path: `${shots}/unit-codes-history.png` });
+  } finally {
+    await workerContext.close();
+  }
+});
+
+test('approving a request for a coded tool shows its code and hands it over once the code matches', async ({
+  page,
+  browser,
+}) => {
+  const fixture = await workspace(page);
+  const model = (await (await page.request.get(`${fixture.base}/tool-models`)).json()).items[0];
+  await command(page.request, `${fixture.base}/tool-models/${model.id}/update`, {
+    expected_revision: model.revision,
+    category_id: model.category_id,
+    name: model.name,
+    manufacturer: model.manufacturer,
+    model_number: model.model_number,
+    requires_unit_code: true,
+  });
+  const tool = async (id: string) => await (await page.request.get(`${fixture.base}/tools/${id}`)).json();
+  const code = (await tool(fixture.asset.id)).unit_code as string;
+  const other = (await tool(fixture.second.id)).unit_code as string;
+  const workerContext = await browser.newContext({ baseURL: 'http://127.0.0.1:4173' });
+  try {
+    const worker = await workerContext.newPage();
+    await invitedMember(page, worker, fixture.base, 'foreman', 'Field operator');
+    // The list shows a required code beside the tool's name.
+    await page.goto('/app/tools');
+    await page.getByRole('button', { name: 'Expand Hammer drill, 2 tools', exact: true }).click();
+    await expect(page.getByLabel(`Code ${code}`, { exact: true })).toBeVisible();
+    await worker.goto(`/app/checkout/${fixture.asset.id}?action=request`);
+    await worker.getByRole('button', { name: 'Request from Main warehouse', exact: true }).click();
+    await expect(worker.getByRole('form', { name: 'Action details', exact: true })).toHaveCount(0);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/app/operations');
+    // The row's Approve opens the review, where the code is asked for.
+    await page.getByRole('button', { name: 'Approve request for Hammer drill', exact: true }).click();
+    const review = page.getByRole('dialog', { name: 'Review Hammer drill', exact: true });
+    await expect(review.getByText('Hand over the unit labeled', { exact: true })).toBeVisible();
+    await expect(review.getByText(code, { exact: true })).toBeVisible();
+    const approve = review.getByRole('button', { name: 'Approve', exact: true });
+    await expect(approve).toBeDisabled();
+    await review.getByLabel('Code on the tool', { exact: true }).fill(other);
+    await approve.click();
+    await expect(review.getByRole('alert')).toContainText('That code belongs to a different tool');
+    await page.screenshot({ path: `${shots}/unit-codes-approve.png` });
+    await review.getByLabel('Code on the tool', { exact: true }).fill(code);
+    await approve.click();
+    await expect(review).toHaveCount(0);
+    expect((await tool(fixture.asset.id)).holder_name).toBe('Field operator');
   } finally {
     await workerContext.close();
   }

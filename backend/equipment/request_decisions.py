@@ -12,12 +12,15 @@ from companies.revisions import expect_revision
 
 from .access import active_warehouse, lock_asset, require_warehouse_authority
 from .events import asset_event_metadata
-from .handoffs import current_custody, ensure_transferable
+from .handoffs import current_custody, ensure_transferable, move_custody
 from .models import CustodyHandoff, ToolRequest
+from .unit_codes import verify_receipt
 
 
 @transaction.atomic
 def decide_request(identity, company_id, request_id, action, data):
+    """Approving a request hands the tool over: the tool is already in the warehouse, so the
+    requester holds it from that moment, with no separate pickup to accept."""
     reference = ToolRequest.objects.filter(company_id=company_id, pk=request_id).first()
     if reference is None:
         raise not_found("Request not found.")
@@ -34,8 +37,10 @@ def decide_request(identity, company_id, request_id, action, data):
         target = "withdrawn"
     else:
         require_warehouse_authority(member, result.source_custody.holder_warehouse_id)
-        target = "approved" if action == "approve" else "rejected"
-    if result.status == target:
+        target = "fulfilled" if action == "approve" else "rejected"
+    # A retried approval finds the request handed over, or released for pickup before
+    # approval handed tools over directly.
+    if result.status == target or (action == "approve" and result.status == "approved"):
         return result
     expect_revision(result, data.expected_revision)
     if result.status not in {"pending", "approved"}:
@@ -55,7 +60,9 @@ def decide_request(identity, company_id, request_id, action, data):
             )
         if CustodyHandoff.objects.filter(asset=asset, status="pending").exists():
             raise conflict("Tool already has a pending handoff.", code="handoff_pending")
-        CustodyHandoff.objects.create(
+        verification, photo = verify_receipt(member, asset, data)
+        now = timezone.now()
+        handoff = CustodyHandoff.objects.create(
             company_id=company_id,
             asset=asset,
             source_custody=source,
@@ -64,6 +71,21 @@ def decide_request(identity, company_id, request_id, action, data):
             tool_request=result,
             request_key=uuid4(),
             note=data.note,
+            status="accepted",
+            resolved_at=now,
+            resolved_by=member,
+            receipt_verification=verification,
+            receipt_photo=photo,
+        )
+        move_custody(asset, source, member_id=result.requester_id)
+        record_company_event(
+            identity,
+            company_id,
+            "equipment.handoff.accepted",
+            handoff,
+            metadata=asset_event_metadata(
+                asset, resolution_action="approve", receipt_verification=verification
+            ),
         )
     else:
         CustodyHandoff.objects.filter(tool_request=result, status="pending").update(
@@ -84,7 +106,7 @@ def decide_request(identity, company_id, request_id, action, data):
     record_company_event(
         identity,
         company_id,
-        f"equipment.request.{target}",
+        "equipment.request.approved" if action == "approve" else f"equipment.request.{target}",
         result,
         metadata=asset_event_metadata(asset),
     )

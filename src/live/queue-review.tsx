@@ -2,31 +2,42 @@ import type { Model } from './client';
 import { Button, OverlayDialog, TextAreaField } from './kit';
 import { useQueueDecision, useQueuePermissions } from './operations-state';
 import type { QueueEntry } from './queue-groups';
+import { ReceiptProofFields, useReceiptProof } from './receipt-proof';
+import { useCompany } from './session';
 
 const requestOutcomes: Record<Model<'RequestView'>['status'], string> = {
   pending: '',
   approved: 'Released, waiting for pickup',
   rejected: 'Declined',
   withdrawn: 'Withdrawn',
-  fulfilled: 'Picked up',
+  fulfilled: 'Handed over',
 };
 
-/** A tool request with its note, and the release, decline and withdraw options the viewer has. */
+/**
+ * A tool request with its note, and the approve, decline and withdraw options the viewer has.
+ * Approving hands the tool over; a coded tool's code is shown and confirmed first.
+ */
 export function RequestReviewDialog({
   request,
+  asset,
   entry,
   toolName,
   onClose,
 }: {
   request: Model<'RequestView'>;
+  asset: Model<'AssetView'> | undefined;
   entry: QueueEntry | undefined;
   toolName: string;
   onClose(): void;
 }) {
+  const c = useCompany();
   const decision = useQueueDecision();
+  const proof = useReceiptProof(c.company_id);
   const allowed = useQueuePermissions().request(request);
   const open = request.status === 'pending' || request.status === 'approved';
-  const decide = (action: 'approve' | 'reject' | 'withdraw') => void decision.decideRequest(request, action, onClose);
+  const handingOver = request.status === 'pending' && allowed.approve && request.requires_unit_code;
+  const decide = (action: 'approve' | 'reject' | 'withdraw') =>
+    void decision.decideRequest(request, action, onClose, action === 'approve' && handingOver ? proof.body : undefined);
   const status = entry?.status || requestOutcomes[request.status];
   return (
     <OverlayDialog
@@ -47,12 +58,26 @@ export function RequestReviewDialog({
           {request.requester_name} can no longer take tools. You can still decline the request.
         </p>
       )}
+      {handingOver && (
+        <>
+          {asset?.unit_code && (
+            <div className="unit-code-card">
+              <div className="unit-code-card__text">
+                <span>Hand over the unit labeled</span>
+                <strong>{asset.unit_code}</strong>
+              </div>
+            </div>
+          )}
+          <ReceiptProofFields proof={proof} disabled={decision.busy} />
+        </>
+      )}
       {(allowed.approve || allowed.reject || allowed.withdraw) && (
         <TextAreaField
           label="Note"
           value={decision.note}
           onChange={decision.setNote}
           placeholder="Optional"
+          rows={1}
           maxLength={2000}
         />
       )}
@@ -76,8 +101,8 @@ export function RequestReviewDialog({
           </Button>
         )}
         {allowed.approve && (
-          <Button disabled={decision.busy} onClick={() => decide('approve')}>
-            {decision.busy ? 'Saving…' : 'Release'}
+          <Button disabled={decision.busy || (handingOver && !proof.ready)} onClick={() => decide('approve')}>
+            {decision.busy ? 'Saving…' : 'Approve'}
           </Button>
         )}
       </div>

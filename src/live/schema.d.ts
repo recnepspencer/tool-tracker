@@ -1556,6 +1556,8 @@ export interface components {
       registration_photo_id: string | null;
       /** Requestable */
       requestable: boolean;
+      /** Requested By Name */
+      requested_by_name: string | null;
       /** Requires Unit Code */
       requires_unit_code: boolean;
       /**
@@ -2628,16 +2630,6 @@ export interface components {
       /** Revision */
       revision: number;
     };
-    /** NoteInput */
-    NoteInput: {
-      /** Expected Revision */
-      expected_revision: number;
-      /**
-       * Note
-       * @default
-       */
-      note: string;
-    };
     /** OwnershipInput */
     OwnershipInput: {
       /**
@@ -3178,6 +3170,8 @@ export interface components {
       requester_id: string;
       /** Requester Name */
       requester_name: string;
+      /** Requires Unit Code */
+      requires_unit_code: boolean;
       /** Revision */
       revision: number;
       /**
@@ -5298,7 +5292,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['NoteInput'];
+        'application/json': components['schemas']['ReceiptInput'];
       };
     };
     responses: {

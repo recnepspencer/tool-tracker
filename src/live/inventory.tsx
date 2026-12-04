@@ -225,7 +225,15 @@ function InventoryRow({
         <div className="inventory-tool">
           <ToolPhoto src={photoSrc(companyId, item.registration_photo_id)} alt="" size="small" />
           <div>
-            <strong>{nested ? item.serial_number || item.name : item.name}</strong>
+            <strong>
+              {nested ? item.serial_number || item.name : item.name}
+              {/* A required code is what the receiver checks, so it is read off the list. */}
+              {item.requires_unit_code && item.unit_code && (
+                <span className="inventory-code" aria-label={`Code ${item.unit_code}`}>
+                  {item.unit_code}
+                </span>
+              )}
+            </strong>
             <span>{nested ? item.name : item.category_name}</span>
             <span className="inventory-tool__mobile-context">
               {[item.responsible_warehouse_name, holder !== item.responsible_warehouse_name && holder, moved]

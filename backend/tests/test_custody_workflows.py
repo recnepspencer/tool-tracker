@@ -52,34 +52,55 @@ def accept(ctx, handoff, client=None):
     return assert_response(response, "/api/companies/{company_id}/handoffs/{handoff_id}/{action}")
 
 
-def test_approval_is_not_receipt_and_acceptance_is_replay_safe(custody):
+def test_approval_hands_the_tool_over_and_is_replay_safe(custody):
     ctx = custody
     request, handoff = request_and_approve(ctx)
     asset = ctx.world.assets[0]
-    assert (
-        CustodyPeriod.objects.get(asset=asset, ends_at__isnull=True).holder_warehouse
-        == ctx.world.warehouse
-    )
-    assert handoff.status == "pending"
-    denied = ctx.manager.post(
-        f"{ctx.base}/handoffs/{handoff.pk}/accept",
-        {"expected_revision": 1},
-        content_type="application/json",
-    )
-    assert denied.status_code == 403
-    accepted = accept(ctx, handoff)
-    assert accepted["status"] == "accepted"
+    # The tool is already in the warehouse, so approving it is the handover.
+    assert handoff.status == "accepted" and handoff.resolved_by == ctx.manager_member
     assert (
         CustodyPeriod.objects.get(asset=asset, ends_at__isnull=True).holder_membership
         == ctx.world.member
     )
-    assert CustodyPeriod.objects.filter(asset=asset).count() == 2
     assert ToolRequest.objects.get(pk=request["id"]).status == "fulfilled"
-    assert accept(ctx, handoff) == accepted
+    retry = ctx.manager.post(
+        f"{ctx.base}/tool-requests/{request['id']}/approve",
+        {"expected_revision": 1},
+        content_type="application/json",
+    )
+    assert retry.status_code == 200 and retry.json()["status"] == "fulfilled"
     assert CustodyPeriod.objects.filter(asset=asset).count() == 2
+    assert CustodyHandoff.objects.filter(asset=asset).count() == 1
     assert (
         CustodyPeriod.objects.get(asset=ctx.world.assets[1]).holder_warehouse == ctx.world.warehouse
     )
+
+
+def test_a_coded_tool_is_handed_over_with_its_code(custody):
+    ctx = custody
+    asset = ctx.world.assets[0]
+    asset.tool_model.requires_unit_code = True
+    asset.tool_model.save()
+    request = ctx.worker.post(
+        f"{ctx.base}/tools/{asset.pk}/requests",
+        {"request_key": str(uuid4())},
+        content_type="application/json",
+    ).json()
+    path = f"{ctx.base}/tool-requests/{request['id']}/approve"
+    missing = ctx.manager.post(path, {"expected_revision": 1}, content_type="application/json")
+    assert missing.status_code == 409 and missing.json()["code"] == "unit_code_required"
+    wrong = ctx.manager.post(
+        path, {"expected_revision": 1, "unit_code": "ZZZZ"}, content_type="application/json"
+    )
+    assert wrong.status_code == 409
+    assert CustodyPeriod.objects.filter(asset=asset).count() == 1
+    approved = ctx.manager.post(
+        path,
+        {"expected_revision": 1, "unit_code": asset.unit_code},
+        content_type="application/json",
+    )
+    assert approved.status_code == 200
+    assert CustodyHandoff.objects.get(tool_request_id=request["id"]).receipt_verification == "code"
 
 
 def test_worker_transfer_and_return_update_only_the_correct_authorities(custody):
@@ -127,43 +148,56 @@ def test_worker_transfer_and_return_update_only_the_correct_authorities(custody)
     assert CustodyPeriod.objects.filter(asset=asset).count() == 4
 
 
-def test_withdraw_approved_request_cancels_handoff_without_moving_tool(custody):
+def test_a_handed_over_request_cannot_be_withdrawn(custody):
     ctx = custody
-    request, handoff = request_and_approve(ctx)
+    request, _ = request_and_approve(ctx)
     response = ctx.worker.post(
         f"{ctx.base}/tool-requests/{request['id']}/withdraw",
         {"expected_revision": 2},
         content_type="application/json",
     )
-    assert response.status_code == 200
-    handoff.refresh_from_db()
-    assert handoff.status == "cancelled"
-    assert CustodyPeriod.objects.filter(asset=ctx.world.assets[0]).count() == 1
+    assert response.status_code == 409
+    assert CustodyPeriod.objects.filter(asset=ctx.world.assets[0]).count() == 2
 
 
-def test_audit_failure_rolls_back_receipt(custody, monkeypatch):
+def test_audit_failure_rolls_back_the_handover(custody, monkeypatch):
     ctx = custody
-    request, handoff = request_and_approve(ctx)
+    request = ctx.worker.post(
+        f"{ctx.base}/tools/{ctx.world.assets[0].pk}/requests",
+        {"request_key": str(uuid4())},
+        content_type="application/json",
+    ).json()
 
     def fail_audit(*args, **kwargs):
         raise RuntimeError("Audit enqueue unavailable")
 
     monkeypatch.setattr("companies.audit.record_audit_event", fail_audit)
     with pytest.raises(RuntimeError, match="Audit enqueue unavailable"):
-        ctx.worker.post(
-            f"{ctx.base}/handoffs/{handoff.pk}/accept",
+        ctx.manager.post(
+            f"{ctx.base}/tool-requests/{request['id']}/approve",
             {"expected_revision": 1},
             content_type="application/json",
         )
-    handoff.refresh_from_db()
-    assert handoff.status == "pending"
-    assert ToolRequest.objects.get(pk=request["id"]).status == "approved"
+    assert ToolRequest.objects.get(pk=request["id"]).status == "pending"
+    assert not CustodyHandoff.objects.exists()
     assert CustodyPeriod.objects.filter(asset=ctx.world.assets[0]).count() == 1
 
 
 def test_unrelated_worker_cannot_propose_cancel_or_accept(custody):
     ctx = custody
-    _, handoff = request_and_approve(ctx)
+    asset = ctx.world.assets[0]
+    asset.refresh_from_db()
+    proposed = ctx.manager.post(
+        f"{ctx.base}/tools/{asset.pk}/handoffs",
+        {
+            "request_key": str(uuid4()),
+            "expected_revision": asset.revision,
+            "destination_membership_id": str(ctx.world.member.pk),
+        },
+        content_type="application/json",
+    )
+    assert proposed.status_code == 201, proposed.content
+    handoff = CustodyHandoff.objects.get(pk=proposed.json()["id"])
     for action in ["accept", "decline", "cancel"]:
         response = ctx.receiver.post(
             f"{ctx.base}/handoffs/{handoff.pk}/{action}",

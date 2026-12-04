@@ -258,33 +258,23 @@ test('a new company builds its inventory through public screens and a worker rec
   await expect(worker.getByRole('form', { name: 'Action details', exact: true })).toHaveCount(0);
   await worker.goto(`/app/checkout/${toolId}?action=request`);
   await expect(worker.getByText('You already requested this tool. It is waiting for review.')).toBeVisible();
+  // Before it is decided, the tool reads as requested, not free to take.
+  await page.goto('/app/tools');
+  await expect(
+    page.getByRole('button', { name: /^Open Hammer drill/ }).getByText('Requested', { exact: true }),
+  ).toBeVisible();
   await page.goto('/app/operations');
   await page.getByRole('button', { name: 'Review request for Hammer drill', exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Review Hammer drill', exact: true })
-    .getByRole('button', { name: 'Release', exact: true })
+    .getByRole('button', { name: 'Approve', exact: true })
     .click();
   await expect(page.getByRole('dialog', { name: 'Review Hammer drill', exact: true })).toHaveCount(0);
-  // Released, the tool waits on the worker: it moves from Needs you to Waiting on others.
-  await expect(
-    page
-      .getByRole('region', { name: 'Waiting on others', exact: true })
-      .getByText('Waiting for Field Employee to pick up'),
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Release request for Hammer drill', exact: true })).toHaveCount(0);
-  // The released tool waits in the worker's own pending list until they accept custody.
-  await worker.goto('/app/mine');
-  await worker
-    .getByRole('article', { name: 'Hammer drill pending handoff', exact: true })
-    .getByRole('button', { name: 'Review and accept', exact: true })
-    .click();
-  const receipt = worker.getByRole('dialog', { name: 'Hammer drill transfer review', exact: true });
-  await receipt.getByRole('checkbox', { name: 'I have inspected this tool', exact: true }).click();
-  await receipt.getByRole('button', { name: 'Accept — take custody', exact: true }).click();
-  await expect(receipt).toHaveCount(0);
-  await expect(worker.getByRole('article', { name: 'Hammer drill pending handoff', exact: true })).toHaveCount(0);
-  await page.reload();
+  // The tool was in the warehouse, so approving it is the handover: nothing waits on pickup.
   await expect(page.getByRole('button', { name: 'Review pickup for Hammer drill', exact: true })).toHaveCount(0);
+  await expect(page.getByText('Waiting for Field Employee to pick up')).toHaveCount(0);
+  await worker.goto('/app/mine');
+  await expect(worker.getByRole('article', { name: 'Hammer drill pending handoff', exact: true })).toHaveCount(0);
   await page.goto(`/app/tools/${toolId}`);
   await expect(
     page.getByRole('region', { name: 'Current custody', exact: true }).getByText('Field Employee', { exact: true }),

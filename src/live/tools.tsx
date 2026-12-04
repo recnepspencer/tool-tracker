@@ -154,7 +154,7 @@ function DrawerContent({ state, asset: t }: { state: ToolDetailState; asset: Mod
       ) : pendingRequest ? (
         <section className="inventory-drawer__pending" aria-label="Pending request">
           <strong>Checkout requested</strong>
-          <p>Requested by {pendingRequest.requester_name}. Awaiting warehouse release.</p>
+          <p>Requested by {pendingRequest.requester_name}. Waiting for a warehouse manager to approve it.</p>
           <Link to={`/app/operations?review=request:${pendingRequest.id}`}>Review in queue</Link>
         </section>
       ) : null}

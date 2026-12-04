@@ -128,7 +128,7 @@ export function groupQueue(
       });
       continue;
     }
-    // Released, but its pickup is not in view: it still waits on the requester.
+    // Released for pickup before approval handed tools over: it still waits on the requester.
     const released = request.status === 'approved';
     waiting.push({
       ...base,
@@ -137,7 +137,7 @@ export function groupQueue(
         : `${request.requester_name} wants the ${tool} from ${from}`,
       status: released
         ? `Waiting for ${mine ? 'you' : request.requester_name} to pick up`
-        : `Waiting for ${from} to release it`,
+        : `Waiting for ${from} to approve it`,
       actions: allowed.withdraw ? ['withdraw'] : [],
     });
   }
@@ -221,7 +221,7 @@ export interface HistoryEntry {
 const requestOutcomes: Partial<Record<Request['status'], string>> = {
   rejected: 'Declined',
   withdrawn: 'Withdrawn',
-  fulfilled: 'Picked up',
+  fulfilled: 'Handed over',
 };
 const handoffOutcomes: Partial<Record<Handoff['status'], string>> = {
   accepted: 'Accepted',
