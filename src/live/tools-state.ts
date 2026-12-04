@@ -46,6 +46,9 @@ const controlActions = [
   'lifecycle',
   'stewardship',
   'reconcile',
+  'recover:take_back',
+  'recover:found_with',
+  'recover:write_off',
 ];
 
 export function useToolDetailState() {
