@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { command, invitedMember, workspace, chooseOption, signupCode, test } from './support';
+import { command, invitedMember, workspace, chooseOption, signupCode, test, fillReturnDate } from './support';
 
 test('workspace changes leave old details behind and a revoked workspace does not sign out another membership', async ({
   page,
@@ -55,6 +55,7 @@ test('workspace changes leave old details behind and a revoked workspace does no
       role: 'foreman',
       reason: 'Suspend only this company membership',
     });
+    await fillReturnDate(actor);
     await actor.getByRole('button', { name: 'Request from Main warehouse', exact: true }).click();
     await expect(actor).toHaveURL(/company-setup/);
     await expect(actor.getByRole('heading', { name: 'Sign in', exact: true })).toHaveCount(0);

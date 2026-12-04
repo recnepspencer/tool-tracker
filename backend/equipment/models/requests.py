@@ -21,6 +21,8 @@ class ToolRequest(CompanyRecord):
     source_custody = models.ForeignKey("equipment.CustodyPeriod", on_delete=models.PROTECT)
     request_key = models.UUIDField()
     note = models.TextField(blank=True)
+    # The date the requester expects to bring it back; approval makes it the due date.
+    expected_return_on = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=16, choices=Status, default=Status.PENDING)
     requested_at = models.DateTimeField(auto_now_add=True)
     decided_at = models.DateTimeField(null=True)

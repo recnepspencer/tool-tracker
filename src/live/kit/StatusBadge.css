@@ -29,7 +29,8 @@
   border-color: var(--amber-border-muted);
   color: var(--amber);
 }
-.status-badge--lost {
+.status-badge--lost,
+.status-badge--overdue {
   background: var(--red-bg);
   border-color: var(--red-border);
   color: var(--red);

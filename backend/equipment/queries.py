@@ -4,7 +4,14 @@ from django.utils import timezone
 
 from companies.access import capabilities, require_member
 
-from .models import AssetIncident, CustodyHandoff, CustodyPeriod, ToolAsset, ToolRequest
+from .models import (
+    AssetIncident,
+    CustodyHandoff,
+    CustodyPeriod,
+    ReturnExtension,
+    ToolAsset,
+    ToolRequest,
+)
 
 
 def assets_with_availability(company_id):
@@ -26,6 +33,14 @@ def assets_with_availability(company_id):
             holder_access_state=Subquery(custody.values("holder_membership__access_state")[:1]),
             holder_ended_at=Subquery(custody.values("holder_membership__ended_at")[:1]),
             warehouse_name=Subquery(custody.values("holder_warehouse__name")[:1]),
+            due_on=Subquery(custody.values("due_on")[:1]),
+            pending_extension_until=Subquery(
+                ReturnExtension.objects.filter(
+                    custody__asset_id=OuterRef("pk"),
+                    custody__ends_at__isnull=True,
+                    status="pending",
+                ).values("requested_until")[:1]
+            ),
             pending_handoff_id=Subquery(
                 CustodyHandoff.objects.filter(asset_id=OuterRef("pk"), status="pending").values(
                     "id"
@@ -141,6 +156,12 @@ def asset_view(asset, *, sensitive=False, viewer_id=None):
         "responsible_warehouse_name": asset.responsible_warehouse.name,
         "pending_handoff_id": asset.pending_handoff_id,
         "requested_by_name": asset.requested_by_name if asset.warehouse_id else None,
+        "storage_location": asset.storage_location,
+        "due_on": asset.due_on if asset.holder_membership_id else None,
+        "overdue": bool(
+            asset.holder_membership_id and asset.due_on and asset.due_on < timezone.localdate()
+        ),
+        "pending_extension_until": asset.pending_extension_until,
         "registration_photo_id": asset.registration_photo_id,
     }
 

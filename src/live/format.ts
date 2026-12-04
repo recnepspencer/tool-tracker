@@ -46,3 +46,13 @@ export const initials = (name: string) =>
     .slice(0, 2)
     .map((part) => part[0]!.toUpperCase())
     .join('') || '?';
+
+/** A YYYY-MM-DD date shown as a calendar day, with no time-zone shift. */
+export const calendarDate = (value: string) => formatDate(new Date(`${value}T00:00:00`));
+
+/** Today, or `days` from today, as a date input value in local time. */
+export function dateInput(days = 0) {
+  const day = new Date();
+  day.setDate(day.getDate() + days);
+  return [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+}

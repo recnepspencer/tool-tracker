@@ -236,7 +236,13 @@ function InventoryRow({
             </strong>
             <span>{nested ? item.name : item.category_name}</span>
             <span className="inventory-tool__mobile-context">
-              {[item.responsible_warehouse_name, holder !== item.responsible_warehouse_name && holder, moved]
+              {[
+                item.storage_location
+                  ? `${item.responsible_warehouse_name} · ${item.storage_location}`
+                  : item.responsible_warehouse_name,
+                holder !== item.responsible_warehouse_name && holder,
+                moved,
+              ]
                 .filter(Boolean)
                 .join(' · ')}
             </span>
@@ -248,7 +254,10 @@ function InventoryRow({
         <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
         {item.pending_handoff_id && <span className="inventory-pending-label">In transfer</span>}
       </td>
-      <td>{item.responsible_warehouse_name}</td>
+      <td>
+        {item.responsible_warehouse_name}
+        {item.storage_location && <span className="inventory-location">{item.storage_location}</span>}
+      </td>
       <td>{moved}</td>
     </tr>
   );

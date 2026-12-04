@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { chooseOption, command, invitedMember, workspace, test } from './support';
+import { chooseOption, command, invitedMember, workspace, test, fillReturnDate } from './support';
 
 type Fixture = Awaited<ReturnType<typeof workspace>>;
 const shots = process.env.NELSON_BROWSER_RESULTS ?? 'artifacts/browser-results';
@@ -197,6 +197,7 @@ test('a worker asks for a coded tool by its code, and the warehouse just approve
     await worker.goto(`/app/checkout/${fixture.asset.id}?action=request`);
     const form = worker.getByRole('form', { name: 'Action details', exact: true });
     await expect(form.getByText(code, { exact: true })).toHaveCount(0);
+    await fillReturnDate(form);
     await form.getByLabel('Code on the tool', { exact: true }).fill(other);
     await form.getByRole('button', { name: 'Request from Main warehouse', exact: true }).click();
     await expect(form.getByRole('alert')).toContainText('That code belongs to a different tool');

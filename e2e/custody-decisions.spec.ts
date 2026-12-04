@@ -1,9 +1,10 @@
 import { expect, type Browser, type Page } from '@playwright/test';
-import { chooseDestination, command, invitedMember, workspace, test } from './support';
+import { chooseDestination, command, invitedMember, workspace, test, fillReturnDate } from './support';
 
 type Fixture = Awaited<ReturnType<typeof workspace>>;
 async function requestTool(worker: Page, fixture: Fixture) {
   await worker.goto(`/app/checkout/${fixture.asset.id}?action=request`);
+  await fillReturnDate(worker);
   await worker.getByRole('button', { name: 'Request from Main warehouse', exact: true }).click();
   // The action panel closes once the request is recorded, and the sheet shows it waiting.
   await expect(worker.getByRole('form', { name: 'Action details', exact: true })).toHaveCount(0);

@@ -136,7 +136,13 @@ class AssetDetailsInput(CommandInput):
     acquisition_date: date | None = None
     acquisition_cost: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
     notes: str = Field(default="", max_length=4000)
+    storage_location: str = Field(default="", max_length=80)
     unit_code: str | None = Field(default=None, max_length=12)
+
+    @field_validator("storage_location")
+    @classmethod
+    def trim_location(cls, value):
+        return value.strip()
 
     @field_validator("unit_code")
     @classmethod
