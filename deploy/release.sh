@@ -47,8 +47,7 @@ printf '%s\n' "$sha" > "$release/release.txt"
 if [[ -f $root/current/deploy/compose.yaml ]]; then
     old=(docker compose --env-file "$root/shared/app.env" --env-file "$root/shared/release.env" -f "$root/current/deploy/compose.yaml")
     "${old[@]}" stop api worker
-    bash "$root/current/deploy/backup.sh"
-    # A reset starts again from an empty database and photo store; the backup above keeps both.
+    # Testing only: no backup is kept. A reset starts again from an empty database and photo store.
     # PostgreSQL recreates its database when it next starts on the empty data directory.
     if [[ $reset == reset ]]; then
         "${old[@]}" stop db

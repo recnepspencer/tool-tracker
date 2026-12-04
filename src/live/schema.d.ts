@@ -1205,6 +1205,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/companies/{company_id}/tools/{asset_id}/recover': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Tool Recover */
+    post: operations['equipment_operations_api_tool_recover'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/companies/{company_id}/tools/{asset_id}/requests': {
     parameters: {
       query?: never;
@@ -3063,6 +3080,26 @@ export interface components {
       resolved_by_id: string | null;
       /** Revision */
       revision: number;
+    };
+    /**
+     * RecoveryInput
+     * @description Take a tool back into its warehouse, hand a found one to whoever has it, or write it off.
+     */
+    RecoveryInput: {
+      /** Expected Revision */
+      expected_revision: number;
+      /** Membership Id */
+      membership_id?: string | null;
+      /**
+       * Note
+       * @default
+       */
+      note: string;
+      /**
+       * Outcome
+       * @enum {string}
+       */
+      outcome: 'take_back' | 'found_with' | 'write_off';
     };
     /** RegistrationInput */
     RegistrationInput: {
@@ -5559,6 +5596,33 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ReconciliationView'];
+        };
+      };
+    };
+  };
+  equipment_operations_api_tool_recover: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        company_id: string;
+        asset_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RecoveryInput'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AssetView'];
         };
       };
     };

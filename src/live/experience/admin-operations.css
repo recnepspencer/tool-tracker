@@ -151,6 +151,22 @@
 .experience .inventory-drawer__pending a {
   color: var(--blue-soft);
 }
+/* A lost tool's three ways to settle it, ahead of the other actions. */
+.experience .inventory-drawer__lost {
+  background: var(--red-bg);
+  border: var(--border-width) solid var(--red-border);
+  border-radius: var(--radius-card);
+  display: grid;
+  gap: var(--space-10);
+  padding: var(--space-16);
+}
+.experience .inventory-drawer__lost strong {
+  color: var(--red);
+}
+.experience .inventory-drawer__lost p {
+  color: var(--muted);
+  margin: 0;
+}
 .experience .inventory-pending-label {
   display: block;
   color: var(--muted);
