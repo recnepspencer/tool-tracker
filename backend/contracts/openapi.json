@@ -4187,6 +4187,17 @@
               }
             ],
             "title": "Serial Number"
+          },
+          "unit_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Code"
           }
         },
         "required": [
@@ -4195,6 +4206,7 @@
           "manufacturer",
           "model_number",
           "serial_number",
+          "unit_code",
           "registration_photo_id",
           "registered_at",
           "holder_name",

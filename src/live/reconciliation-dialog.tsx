@@ -74,6 +74,10 @@ function RecordComparison({
             <strong>{record.name}</strong>
             <dl>
               <div>
+                <dt>Code</dt>
+                <dd>{record.unit_code ?? 'None'}</dd>
+              </div>
+              <div>
                 <dt>Serial</dt>
                 <dd>{record.serial_number ?? 'None'}</dd>
               </div>

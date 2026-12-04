@@ -13,6 +13,7 @@ type Asset = Model<'AssetView'>;
 /** How the other record reads in the picker: enough to tell two units of one model apart. */
 function otherRecordDescription(tool: Asset) {
   return [
+    ...(tool.unit_code ? [`Code ${tool.unit_code}`] : []),
     tool.serial_number ? `Serial ${tool.serial_number}` : 'No serial',
     tool.holder_name ?? tool.warehouse_name ?? 'No current custodian',
   ].join(' · ');
@@ -24,7 +25,8 @@ function otherRecordDescription(tool: Asset) {
  */
 export function OpenCaseDialog({ asset, onClose }: { asset: Asset; onClose(): void }) {
   const { c, tools } = useAssetCollection();
-  const [kind, setKind] = useState<CaseKind>('custody_dispute');
+  // Nothing is chosen up front: a default kind is too easy to file by mistake.
+  const [kind, setKind] = useState<CaseKind | ''>('');
   const [duplicate, setDuplicate] = useState('');
   const duplicateKind = kind === 'duplicate_asset';
   // Same model first: that is where a double registration almost always is.
@@ -35,7 +37,11 @@ export function OpenCaseDialog({ asset, onClose }: { asset: Asset; onClose(): vo
         Number(b.tool_model_id === asset.tool_model_id) - Number(a.tool_model_id === asset.tool_model_id) ||
         a.name.localeCompare(b.name),
     )
-    .map((tool) => ({ value: tool.id, label: tool.name, description: otherRecordDescription(tool) }));
+    .map((tool) => ({
+      value: tool.id,
+      label: tool.unit_code ? `${tool.name} · ${tool.unit_code}` : tool.name,
+      description: otherRecordDescription(tool),
+    }));
   return (
     <OverlayDialog
       label={`Open a reconciliation case for ${asset.name}`}
@@ -50,7 +56,7 @@ export function OpenCaseDialog({ asset, onClose }: { asset: Asset; onClose(): vo
       <CommandForm
         label="Open reconciliation case"
         submitLabel="Open case"
-        disabled={duplicateKind && !duplicate}
+        disabled={!kind || (duplicateKind && !duplicate)}
         onCancel={onClose}
         onDone={onClose}
         after={
@@ -81,6 +87,7 @@ export function OpenCaseDialog({ asset, onClose }: { asset: Asset; onClose(): vo
                 setDuplicate('');
               }}
               options={caseKindOptions}
+              placeholder="Choose what’s wrong"
               searchable={false}
               required
             />

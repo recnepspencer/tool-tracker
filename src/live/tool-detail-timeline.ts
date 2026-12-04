@@ -73,6 +73,19 @@ export function timelineEntries({
   lifecycle: Model<'LifecycleView'>[];
   incidents: Model<'IncidentView'>[];
 }): TimelineEntry[] {
+  // A write-off closes the tool's reports as it disposes of it; those closures are part of the
+  // write-off, never a "found".
+  // The write-off writes one reason to both, at the same moment.
+  const disposals = lifecycle.filter((event) => event.to_lifecycle === 'disposed');
+  const closedByDisposal = (incident: Model<'IncidentView'>) =>
+    !!incident.resolved_at &&
+    disposals.some(
+      (event) =>
+        event.reason === incident.resolution_note &&
+        Math.abs(new Date(event.occurred_at).getTime() - new Date(incident.resolved_at!).getTime()) < 2000,
+    );
+  const writtenOff = incidents.some((incident) => incident.kind === 'missing' && closedByDisposal(incident));
+  const lastHolder = [...custody].sort((a, b) => b.starts_at.localeCompare(a.starts_at))[0]?.holder_name;
   const entries: TimelineEntry[] = [
     ...custodyEntries(custody),
     ...service.map((event): TimelineEntry => ({
@@ -87,7 +100,10 @@ export function timelineEntries({
     ...lifecycle.map((event): TimelineEntry => ({
       id: `lifecycle:${event.id}`,
       kind: 'admin',
-      action: lifecycleActions[event.to_lifecycle],
+      action:
+        event.to_lifecycle === 'disposed' && writtenOff
+          ? `Written off${lastHolder ? `, last with ${lastHolder}` : ''}`
+          : lifecycleActions[event.to_lifecycle],
       meta: join(event.actor_name, formatStamp(event.occurred_at)),
       note: event.reason,
       photos: [],
@@ -103,7 +119,7 @@ export function timelineEntries({
         photos: incident.photo_ids,
         at: incident.reported_at,
       },
-      ...(incident.resolved_at
+      ...(incident.resolved_at && !closedByDisposal(incident)
         ? [
             {
               id: `resolved:${incident.id}`,

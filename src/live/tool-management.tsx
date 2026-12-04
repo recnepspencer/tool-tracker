@@ -32,7 +32,6 @@ export function ToolDrawerActions({ state, asset: t, permissions: p }: Props) {
     ...(p.stewardship ? [{ key: 'stewardship', label: 'Change warehouse' }] : []),
     ...(p.reconcile ? [{ key: 'reconcile', label: 'Open reconciliation case' }] : []),
   ];
-  if (p.takeBack && p.restore) more.unshift({ key: 'restore', label: 'Mark repaired' });
   const primary = p.takeBack
     ? { key: 'recover:take_back', label: 'Take back into warehouse' }
     : p.restore
