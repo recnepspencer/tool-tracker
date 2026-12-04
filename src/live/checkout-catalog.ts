@@ -67,7 +67,9 @@ export function catalogItems(tools: Asset[], filters: CatalogFilterState, member
         availableCount: units.filter((unit) => unit.requestable).length,
         withYouCount: units.filter((unit) => unit.holder_membership_id === membershipId).length,
         checkedOutCount: units.filter(
-          (unit, index) => statuses[index] === 'checked-out' && unit.holder_membership_id !== membershipId,
+          (unit, index) =>
+            (statuses[index] === 'checked-out' || statuses[index] === 'overdue') &&
+            unit.holder_membership_id !== membershipId,
         ).length,
         attentionCount: statuses.filter((status) => status === 'damaged').length,
         lostCount: statuses.filter((status) => status === 'lost').length,

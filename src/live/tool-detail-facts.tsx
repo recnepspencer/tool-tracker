@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Model } from './client';
-import { formatDate, formatStamp } from './format';
+import { calendarDate, formatStamp } from './format';
 import { purchasePrice } from './asset-details';
 import { photoSrc } from './tool-status';
 import './experience/tool-detail-live.css';
@@ -27,7 +27,6 @@ const accessLabels: Record<NonNullable<Asset['holder_access_state']>, string> = 
 };
 
 /** A calendar date from the API ("2026-03-14") read in local time, not UTC midnight. */
-const calendarDate = (value: string) => formatDate(new Date(`${value}T00:00:00`));
 
 export const custodianName = (t: Asset) => t.holder_name ?? t.warehouse_name ?? 'No current custodian';
 
@@ -72,6 +71,13 @@ export function ToolFacts({
       )}
       <Fact label="Origin warehouse">{t.origin_warehouse_name}</Fact>
       <Fact label="Responsible warehouse">{t.responsible_warehouse_name}</Fact>
+      {t.storage_location && <Fact label="Location">{t.storage_location}</Fact>}
+      {t.due_on && (
+        <Fact label="Due back">
+          {calendarDate(t.due_on)}
+          {t.overdue && ' · Overdue'}
+        </Fact>
+      )}
       {!t.requires_unit_code && t.unit_code && <Fact label="Code">{t.unit_code}</Fact>}
       {sensitive && <Fact label="Serial">{t.serial_number || 'Not recorded'}</Fact>}
       {t.lifecycle !== 'disposed' && (

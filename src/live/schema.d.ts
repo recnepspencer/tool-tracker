@@ -534,6 +534,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/companies/{company_id}/extensions/{extension_id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Extension Decide */
+    post: operations['equipment_operations_api_extension_decide'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/companies/{company_id}/files': {
     parameters: {
       query?: never;
@@ -928,6 +945,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/companies/{company_id}/returns-due': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Returns Due View */
+    get: operations['equipment_operations_api_returns_due_view'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/companies/{company_id}/summary': {
     parameters: {
       query?: never;
@@ -1130,6 +1164,23 @@ export interface paths {
     get: operations['equipment_operations_api_custody_history'];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/companies/{company_id}/tools/{asset_id}/extensions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Extension Request */
+    post: operations['equipment_operations_api_extension_request'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1514,6 +1565,11 @@ export interface components {
       notes: string;
       /** Serial Number */
       serial_number?: string | null;
+      /**
+       * Storage Location
+       * @default
+       */
+      storage_location: string;
       /** Unit Code */
       unit_code?: string | null;
     };
@@ -1532,6 +1588,8 @@ export interface components {
       category_name: string;
       /** Custody Started At */
       custody_started_at: string | null;
+      /** Due On */
+      due_on: string | null;
       /** Holder Access State */
       holder_access_state: ('active' | 'suspended' | 'disabled') | null;
       /** Holder Ended At */
@@ -1567,6 +1625,10 @@ export interface components {
       origin_warehouse_id: string;
       /** Origin Warehouse Name */
       origin_warehouse_name: string;
+      /** Overdue */
+      overdue: boolean;
+      /** Pending Extension Until */
+      pending_extension_until: string | null;
       /** Pending Handoff Id */
       pending_handoff_id: string | null;
       /** Registration Photo Id */
@@ -1593,6 +1655,8 @@ export interface components {
        * @enum {string}
        */
       serviceability: 'serviceable' | 'damaged' | 'out_of_service';
+      /** Storage Location */
+      storage_location: string;
       /**
        * Tool Model Id
        * Format: uuid
@@ -2043,6 +2107,71 @@ export interface components {
       author: string;
       /** Text */
       text: string;
+    };
+    /** ExtensionInput */
+    ExtensionInput: {
+      /**
+       * Note
+       * @default
+       */
+      note: string;
+      /**
+       * Requested Until
+       * Format: date
+       */
+      requested_until: string;
+    };
+    /** ExtensionRequest */
+    ExtensionRequest: {
+      /**
+       * Asset Id
+       * Format: uuid
+       */
+      asset_id: string;
+      /** Due On */
+      due_on: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** Note */
+      note: string;
+      /** Requested By Name */
+      requested_by_name: string;
+      /**
+       * Requested Until
+       * Format: date
+       */
+      requested_until: string;
+      /** Revision */
+      revision: number;
+      /** Unit Code */
+      unit_code: string;
+    };
+    /** ExtensionView */
+    ExtensionView: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Note */
+      note: string;
+      /**
+       * Requested Until
+       * Format: date
+       */
+      requested_until: string;
+      /** Revision */
+      revision: number;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'pending' | 'approved' | 'declined' | 'cancelled';
     };
     /** FileView */
     FileView: {
@@ -2657,6 +2786,27 @@ export interface components {
        */
       note: string;
     };
+    /** OverdueTool */
+    OverdueTool: {
+      /**
+       * Asset Id
+       * Format: uuid
+       */
+      asset_id: string;
+      /** Days Overdue */
+      days_overdue: number;
+      /**
+       * Due On
+       * Format: date
+       */
+      due_on: string;
+      /** Holder Name */
+      holder_name: string;
+      /** Name */
+      name: string;
+      /** Unit Code */
+      unit_code: string;
+    };
     /** OwnershipInput */
     OwnershipInput: {
       /**
@@ -3134,6 +3284,11 @@ export interface components {
       /** Serial Number */
       serial_number?: string | null;
       /**
+       * Storage Location
+       * @default
+       */
+      storage_location: string;
+      /**
        * Tool Model Id
        * Format: uuid
        */
@@ -3169,6 +3324,8 @@ export interface components {
     };
     /** RequestInput */
     RequestInput: {
+      /** Expected Return On */
+      expected_return_on?: string | null;
       /**
        * Note
        * @default
@@ -3200,6 +3357,8 @@ export interface components {
       decided_at: string | null;
       /** Decision Note */
       decision_note: string;
+      /** Expected Return On */
+      expected_return_on: string | null;
       /**
        * Id
        * Format: uuid
@@ -3237,6 +3396,13 @@ export interface components {
        * @enum {string}
        */
       status: 'pending' | 'approved' | 'rejected' | 'withdrawn' | 'fulfilled';
+    };
+    /** ReturnsDue */
+    ReturnsDue: {
+      /** Extensions */
+      extensions: components['schemas']['ExtensionRequest'][];
+      /** Overdue */
+      overdue: components['schemas']['OverdueTool'][];
     };
     /** ReviewInput */
     ReviewInput: {
@@ -4350,6 +4516,34 @@ export interface operations {
       };
     };
   };
+  equipment_operations_api_extension_decide: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        company_id: string;
+        extension_id: string;
+        action: 'approve' | 'decline' | 'cancel';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NoteInput'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ExtensionView'];
+        };
+      };
+    };
+  };
   evidence_api_upload: {
     parameters: {
       query?: never;
@@ -5050,6 +5244,28 @@ export interface operations {
       };
     };
   };
+  equipment_operations_api_returns_due_view: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        company_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReturnsDue'];
+        };
+      };
+    };
+  };
   config_read_api_summary: {
     parameters: {
       query?: never;
@@ -5467,6 +5683,33 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['CustodyPage'];
+        };
+      };
+    };
+  };
+  equipment_operations_api_extension_request: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        company_id: string;
+        asset_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ExtensionInput'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ExtensionView'];
         };
       };
     };

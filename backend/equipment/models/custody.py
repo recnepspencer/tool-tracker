@@ -18,6 +18,8 @@ class CustodyPeriod(CompanyRecord):
     )
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField(null=True, blank=True)
+    # When a person holding the tool said they'd bring it back; past it, the tool is overdue.
+    due_on = models.DateField(null=True, blank=True)
 
     class Meta(CompanyRecord.Meta):
         db_table = "custody_periods"
@@ -108,5 +110,41 @@ class AssetIncident(CompanyRecord):
                 fields=["asset", "kind"],
                 condition=Q(resolved_at__isnull=True),
                 name="one_open_incident_kind",
+            ),
+        ]
+
+
+class ReturnExtension(CompanyRecord):
+    """A holder asking to keep a tool past its due date; a manager of its warehouse decides."""
+
+    custody = models.ForeignKey("equipment.CustodyPeriod", on_delete=models.PROTECT)
+    requested_by = models.ForeignKey("companies.CompanyMembership", on_delete=models.PROTECT)
+    requested_until = models.DateField()
+    note = models.TextField(blank=True)
+    status = models.CharField(max_length=16, default="pending")
+    requested_at = models.DateTimeField(auto_now_add=True)
+    decided_at = models.DateTimeField(null=True)
+    decided_by = models.ForeignKey(
+        "companies.CompanyMembership",
+        null=True,
+        on_delete=models.PROTECT,
+        related_name="return_extensions_decided",
+    )
+    decision_note = models.TextField(blank=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta(CompanyRecord.Meta):
+        db_table = "return_extensions"
+        constraints = [
+            *CompanyRecord.Meta.constraints,
+            ScopedForeignKey(field="custody", name="extension_custody_company"),
+            ScopedForeignKey(field="requested_by", name="extension_requester_company"),
+            ScopedForeignKey(field="decided_by", name="extension_decider_company"),
+            models.CheckConstraint(
+                condition=Q(status__in=["pending", "approved", "declined", "cancelled"]),
+                name="extension_status_valid",
+            ),
+            models.UniqueConstraint(
+                fields=["custody"], condition=Q(status="pending"), name="one_pending_extension"
             ),
         ]

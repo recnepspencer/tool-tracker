@@ -27,6 +27,14 @@ export function AssetDetailsFields({ asset }: { asset?: Model<'AssetView'> }) {
   return (
     <FieldGroup>
       {asset && <UnitCodeField code={asset.unit_code ?? ''} />}
+      <Field
+        label="Location in warehouse"
+        name="storage_location"
+        hint="optional"
+        defaultValue={asset?.storage_location ?? ''}
+        maxLength={80}
+        placeholder="e.g. Rack 1 - A"
+      />
       <Field label="Serial number" name="serial" defaultValue={asset?.serial_number ?? ''} maxLength={120} />
       <FieldShell label="Purchase price" htmlFor={priceId}>
         <div className="field-control-row field-control-row--prefixed">
@@ -60,6 +68,7 @@ export function assetDetailsInput(form: FormData) {
     acquisition_cost: text(form, 'price') || null,
     acquisition_date: text(form, 'purchased') || null,
     notes: text(form, 'notes'),
+    storage_location: text(form, 'storage_location'),
   };
 }
 

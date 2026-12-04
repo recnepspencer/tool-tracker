@@ -39,8 +39,10 @@ def ensure_transferable(asset, *, to_warehouse=False):
         )
 
 
-def move_custody(asset, previous, *, member_id=None, warehouse_id=None):
-    """Called only under the asset lock; authorization is owned by the command."""
+def move_custody(asset, previous, *, member_id=None, warehouse_id=None, due_on=None):
+    """Called only under the asset lock; authorization is owned by the command.
+
+    A tool passed from one person to another keeps its due date unless a new one is given."""
     boundary = timezone.now()
     previous.ends_at = boundary
     previous.save(update_fields=["ends_at"])
@@ -50,6 +52,7 @@ def move_custody(asset, previous, *, member_id=None, warehouse_id=None):
         holder_membership_id=member_id,
         holder_warehouse_id=warehouse_id,
         starts_at=boundary,
+        due_on=due_on or (previous.due_on if member_id and previous.holder_membership_id else None),
     )
     if warehouse_id:
         asset.responsible_warehouse_id = warehouse_id

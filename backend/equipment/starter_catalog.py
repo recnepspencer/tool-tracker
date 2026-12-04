@@ -52,6 +52,7 @@ TOOL_DATA = [
     "ToolRequest",
     "AssetIncident",
     "EquipmentSubmission",
+    "ReturnExtension",
     "CustodyPeriod",
     "ToolAsset",
     "ToolModel",

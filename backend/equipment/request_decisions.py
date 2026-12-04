@@ -76,7 +76,7 @@ def decide_request(identity, company_id, request_id, action, data):
             resolved_by=member,
             receipt_verification=verification,
         )
-        move_custody(asset, source, member_id=result.requester_id)
+        move_custody(asset, source, member_id=result.requester_id, due_on=result.expected_return_on)
         record_company_event(
             identity,
             company_id,

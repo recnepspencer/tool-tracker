@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -13,7 +13,7 @@ from pydantic import Field, field_validator, model_validator
 from companies.access import capabilities, require_member
 from config.contracts import CommandInput, PageInput, RevisionInput, paginate
 
-from . import condition, handoffs, reconciliation, recovery, request_decisions
+from . import condition, handoffs, reconciliation, recovery, request_decisions, returns
 from .api import AssetView, RequestView
 from .models import (
     AssetIncident,
@@ -210,6 +210,45 @@ class ServicePage(Schema):
 
 class LifecycleInput(ReasonInput):
     lifecycle: Literal["active", "retired", "disposed"]
+
+
+class ExtensionInput(CommandInput):
+    requested_until: date
+    note: str = Field(default="", max_length=2000)
+
+
+class ExtensionView(Schema):
+    id: UUID
+    requested_until: date
+    note: str
+    status: Literal["pending", "approved", "declined", "cancelled"]
+    revision: int
+
+
+class OverdueTool(Schema):
+    asset_id: UUID
+    name: str
+    unit_code: str
+    holder_name: str
+    due_on: date
+    days_overdue: int
+
+
+class ExtensionRequest(Schema):
+    id: UUID
+    asset_id: UUID
+    name: str
+    unit_code: str
+    requested_by_name: str
+    due_on: date | None
+    requested_until: date
+    note: str
+    revision: int
+
+
+class ReturnsDue(Schema):
+    overdue: list[OverdueTool]
+    extensions: list[ExtensionRequest]
 
 
 class RecoveryInput(NoteInput):
@@ -556,6 +595,29 @@ def tool_recover(request: HttpRequest, company_id: UUID, asset_id: UUID, data: R
     return asset_view(assets_with_availability(company_id).get(pk=asset.pk), sensitive=True)
 
 
+@csrf_protect
+def extension_request(request: HttpRequest, company_id: UUID, asset_id: UUID, data: ExtensionInput):
+    result = returns.request_extension(current_identity(request), company_id, asset_id, data)
+    return Status(201, ExtensionView.model_validate(result))
+
+
+@csrf_protect
+def extension_decide(
+    request: HttpRequest,
+    company_id: UUID,
+    extension_id: UUID,
+    action: Literal["approve", "decline", "cancel"],
+    data: NoteInput,
+):
+    return returns.decide_extension(
+        current_identity(request), company_id, extension_id, action, data
+    )
+
+
+def returns_due_view(request: HttpRequest, company_id: UUID):
+    return returns.returns_due(current_identity(request), company_id)
+
+
 def lifecycle_history(
     request: HttpRequest, company_id: UUID, asset_id: UUID, page: Query[PageInput]
 ):
@@ -690,6 +752,27 @@ define_http_endpoint(
     path="/companies/{company_id}/tools/{asset_id}/recover",
     endpoint=tool_recover,
     response=AssetView,
+)
+define_http_endpoint(
+    router,
+    method="post",
+    path="/companies/{company_id}/tools/{asset_id}/extensions",
+    endpoint=extension_request,
+    response={201: ExtensionView},
+)
+define_http_endpoint(
+    router,
+    method="post",
+    path="/companies/{company_id}/extensions/{extension_id}/{action}",
+    endpoint=extension_decide,
+    response=ExtensionView,
+)
+define_http_endpoint(
+    router,
+    method="get",
+    path="/companies/{company_id}/returns-due",
+    endpoint=returns_due_view,
+    response=ReturnsDue,
 )
 define_http_endpoint(
     router,

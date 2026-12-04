@@ -732,3 +732,32 @@
   padding: 0 var(--space-5);
   vertical-align: middle;
 }
+
+/* Where in the warehouse a unit is kept, under the warehouse name. */
+.experience .inventory-location {
+  color: var(--muted);
+  display: block;
+  font: var(--font-mono-xs);
+  margin-top: var(--space-4);
+}
+
+/* Overdue tools and requests for more time, on the Queue. */
+.experience .returns-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-10) var(--space-14);
+  justify-content: space-between;
+  padding: var(--space-12) var(--space-14);
+}
+.experience .returns-row__text {
+  color: inherit;
+  display: grid;
+  flex: 1 1 var(--space-220);
+  gap: var(--space-4);
+  min-width: 0;
+  text-decoration: none;
+}
+.experience .returns-row__late {
+  color: var(--red);
+}

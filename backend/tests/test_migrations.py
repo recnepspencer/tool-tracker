@@ -86,7 +86,7 @@ def test_purchase_details_upgrade_preserves_existing_units_and_custody(password_
         custody = list(Custody.objects.order_by("pk").values())
         MigrationExecutor(connection).migrate(latest)
         assert list(ToolAsset.objects.order_by("pk").values(*before[0])) == before
-        assert list(CustodyPeriod.objects.order_by("pk").values()) == custody
+        assert list(CustodyPeriod.objects.order_by("pk").values(*custody[0])) == custody
         for asset in ToolAsset.objects.all():
             assert asset.acquisition_date is None
             assert asset.acquisition_cost is None
@@ -240,7 +240,7 @@ def test_existing_database_upgrades_without_losing_assets_custody_or_requests(pa
             )
         MigrationExecutor(connection).migrate(latest)
         assert list(ToolAsset.objects.order_by("id").values(*asset_rows[0])) == asset_rows
-        assert list(CustodyPeriod.objects.order_by("id").values()) == custody_rows
+        assert list(CustodyPeriod.objects.order_by("id").values(*custody_rows[0])) == custody_rows
         assert list(ToolRequest.objects.order_by("id").values(*request_rows[0])) == request_rows
         assert ToolRequest.objects.get(pk=request.pk).source_custody.asset_id == tools.assets[0].pk
         call_command("check_database_schema", stdout=StringIO())

@@ -25,6 +25,7 @@ function request(overrides: Partial<Request> = {}): Request {
     requester_id: 'ray',
     requester_name: 'Ray',
     requires_unit_code: false,
+    expected_return_on: null,
     source_custody_id: 'c1',
     status: 'pending',
     note: '',

@@ -225,6 +225,12 @@
             ],
             "title": "Serial Number"
           },
+          "storage_location": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Storage Location",
+            "type": "string"
+          },
           "unit_code": {
             "anyOf": [
               {
@@ -289,6 +295,18 @@
               }
             ],
             "title": "Custody Started At"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
           },
           "holder_access_state": {
             "anyOf": [
@@ -384,6 +402,22 @@
             "title": "Origin Warehouse Name",
             "type": "string"
           },
+          "overdue": {
+            "title": "Overdue",
+            "type": "boolean"
+          },
+          "pending_extension_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Extension Until"
+          },
           "pending_handoff_id": {
             "anyOf": [
               {
@@ -458,6 +492,10 @@
               "out_of_service"
             ],
             "title": "Serviceability",
+            "type": "string"
+          },
+          "storage_location": {
+            "title": "Storage Location",
             "type": "string"
           },
           "tool_model_id": {
@@ -544,6 +582,10 @@
           "responsible_warehouse_name",
           "pending_handoff_id",
           "requested_by_name",
+          "storage_location",
+          "due_on",
+          "overdue",
+          "pending_extension_until",
           "registration_photo_id"
         ],
         "title": "AssetView",
@@ -1788,6 +1830,132 @@
           "at"
         ],
         "title": "DiscussionMessage",
+        "type": "object"
+      },
+      "ExtensionInput": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Note",
+            "type": "string"
+          },
+          "requested_until": {
+            "format": "date",
+            "title": "Requested Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requested_until"
+        ],
+        "title": "ExtensionInput",
+        "type": "object"
+      },
+      "ExtensionRequest": {
+        "properties": {
+          "asset_id": {
+            "format": "uuid",
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "requested_by_name": {
+            "title": "Requested By Name",
+            "type": "string"
+          },
+          "requested_until": {
+            "format": "date",
+            "title": "Requested Until",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "unit_code": {
+            "title": "Unit Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "asset_id",
+          "name",
+          "unit_code",
+          "requested_by_name",
+          "due_on",
+          "requested_until",
+          "note",
+          "revision"
+        ],
+        "title": "ExtensionRequest",
+        "type": "object"
+      },
+      "ExtensionView": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "requested_until": {
+            "format": "date",
+            "title": "Requested Until",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "declined",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "requested_until",
+          "note",
+          "status",
+          "revision"
+        ],
+        "title": "ExtensionView",
         "type": "object"
       },
       "FileView": {
@@ -3361,6 +3529,46 @@
         "title": "NoteInput",
         "type": "object"
       },
+      "OverdueTool": {
+        "properties": {
+          "asset_id": {
+            "format": "uuid",
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "days_overdue": {
+            "title": "Days Overdue",
+            "type": "integer"
+          },
+          "due_on": {
+            "format": "date",
+            "title": "Due On",
+            "type": "string"
+          },
+          "holder_name": {
+            "title": "Holder Name",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "unit_code": {
+            "title": "Unit Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id",
+          "name",
+          "unit_code",
+          "holder_name",
+          "due_on",
+          "days_overdue"
+        ],
+        "title": "OverdueTool",
+        "type": "object"
+      },
       "OwnershipInput": {
         "additionalProperties": false,
         "properties": {
@@ -4611,6 +4819,12 @@
             ],
             "title": "Serial Number"
           },
+          "storage_location": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Storage Location",
+            "type": "string"
+          },
           "tool_model_id": {
             "format": "uuid",
             "title": "Tool Model Id",
@@ -4705,6 +4919,18 @@
       "RequestInput": {
         "additionalProperties": false,
         "properties": {
+          "expected_return_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Return On"
+          },
           "note": {
             "default": "",
             "maxLength": 2000,
@@ -4786,6 +5012,18 @@
             "title": "Decision Note",
             "type": "string"
           },
+          "expected_return_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Return On"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -4857,6 +5095,7 @@
           "source_custody_id",
           "status",
           "note",
+          "expected_return_on",
           "requested_at",
           "revision",
           "decided_at",
@@ -4867,6 +5106,30 @@
           "requires_unit_code"
         ],
         "title": "RequestView",
+        "type": "object"
+      },
+      "ReturnsDue": {
+        "properties": {
+          "extensions": {
+            "items": {
+              "$ref": "#/components/schemas/ExtensionRequest"
+            },
+            "title": "Extensions",
+            "type": "array"
+          },
+          "overdue": {
+            "items": {
+              "$ref": "#/components/schemas/OverdueTool"
+            },
+            "title": "Overdue",
+            "type": "array"
+          }
+        },
+        "required": [
+          "overdue",
+          "extensions"
+        ],
+        "title": "ReturnsDue",
         "type": "object"
       },
       "ReviewInput": {
@@ -6946,6 +7209,73 @@
         ]
       }
     },
+    "/api/companies/{company_id}/extensions/{extension_id}/{action}": {
+      "post": {
+        "operationId": "equipment_operations_api_extension_decide",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "extension_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Extension Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "action",
+            "required": true,
+            "schema": {
+              "enum": [
+                "approve",
+                "decline",
+                "cancel"
+              ],
+              "title": "Action",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtensionView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Extension Decide",
+        "tags": [
+          "equipment operations"
+        ]
+      }
+    },
     "/api/companies/{company_id}/files": {
       "post": {
         "operationId": "evidence_api_upload",
@@ -8427,6 +8757,39 @@
         ]
       }
     },
+    "/api/companies/{company_id}/returns-due": {
+      "get": {
+        "operationId": "equipment_operations_api_returns_due_view",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnsDue"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Returns Due View",
+        "tags": [
+          "equipment operations"
+        ]
+      }
+    },
     "/api/companies/{company_id}/summary": {
       "get": {
         "operationId": "config_read_api_summary",
@@ -9339,6 +9702,59 @@
           }
         },
         "summary": "Custody History",
+        "tags": [
+          "equipment operations"
+        ]
+      }
+    },
+    "/api/companies/{company_id}/tools/{asset_id}/extensions": {
+      "post": {
+        "operationId": "equipment_operations_api_extension_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Asset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtensionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtensionView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Extension Request",
         "tags": [
           "equipment operations"
         ]

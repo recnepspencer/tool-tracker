@@ -1,5 +1,6 @@
 import { HandoffReviewDialog } from './handoff-review';
 import { EquipmentReports } from './equipment-reports';
+import { ReturnsDue } from './returns-due';
 import { GettingStarted, useGettingStarted } from './getting-started';
 import { ErrorState, LoadingState, PageHeading, SearchField } from './kit';
 import { useOperationsPageState, useQueueDecision } from './operations-state';
@@ -46,6 +47,7 @@ export function OperationsPage() {
       <PageHeading title="Queue" />
       {setup && <GettingStarted steps={setup} />}
       <EquipmentReports managerOnly />
+      <ReturnsDue />
       {queue.searchable && (
         <SearchField label="Search queue" placeholder="Search" value={queue.search} onChange={queue.setSearch} />
       )}
