@@ -61,6 +61,8 @@ class ToolAsset(CompanyRecord):
     acquisition_date = models.DateField(null=True, blank=True)
     acquisition_cost = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     notes = models.TextField(blank=True, default="")
+    # Where in its home warehouse the unit is kept, in the shop's own words: "Rack 1 - A".
+    storage_location = models.CharField(max_length=80, blank=True, default="")
     origin_warehouse = models.ForeignKey(
         Warehouse, on_delete=models.PROTECT, related_name="origin_assets"
     )

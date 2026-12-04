@@ -48,6 +48,12 @@ class AssetView(Schema):
     responsible_warehouse_name: str
     pending_handoff_id: UUID | None
     requested_by_name: str | None
+    # Where in the home warehouse it is kept.
+    storage_location: str
+    # When the person holding it said they'd bring it back, and whether that has passed.
+    due_on: date | None
+    overdue: bool
+    pending_extension_until: date | None
     registration_photo_id: UUID | None
 
 
@@ -68,6 +74,8 @@ class RequestInput(Schema):
     note: str = Field(default="", max_length=2000)
     # A tool special enough to carry a required code is asked for by that code.
     unit_code: str | None = Field(default=None, max_length=12)
+    # When the requester expects to bring it back; the app asks for it on every checkout.
+    expected_return_on: date | None = None
 
 
 class RequestView(Schema):
@@ -77,6 +85,7 @@ class RequestView(Schema):
     source_custody_id: UUID
     status: Literal["pending", "approved", "rejected", "withdrawn", "fulfilled"]
     note: str
+    expected_return_on: date | None
     requested_at: datetime
     revision: int
     decided_at: datetime | None
@@ -140,6 +149,7 @@ def create_request(request: HttpRequest, company_id: UUID, asset_id: UUID, data:
         request_key=data.request_key,
         note=data.note,
         unit_code=data.unit_code,
+        expected_return_on=data.expected_return_on,
     )
     return Status(201 if created else 200, RequestView.model_validate(result))
 

@@ -1,5 +1,15 @@
 import { expect, type Page } from '@playwright/test';
-import { password, command, emailLink, chooseOption, invitedMember, ownedCompany, signupCode, test } from './support';
+import {
+  password,
+  command,
+  emailLink,
+  chooseOption,
+  invitedMember,
+  ownedCompany,
+  signupCode,
+  test,
+  fillReturnDate,
+} from './support';
 
 async function signup(page: Page, email: string, name: string, company?: string) {
   if (company) {
@@ -253,6 +263,7 @@ test('a new company builds its inventory through public screens and a worker rec
   await expect(page.getByRole('dialog', { name: 'Hammer drill details', exact: true })).toBeVisible();
   const toolId = new URL(page.url()).pathname.split('/').pop();
   await worker.goto(`/app/checkout/${toolId}?action=request`);
+  await fillReturnDate(worker);
   await worker.getByRole('button', { name: 'Request from Main warehouse', exact: true }).click();
   // The action panel closes once the request is recorded.
   await expect(worker.getByRole('form', { name: 'Action details', exact: true })).toHaveCount(0);

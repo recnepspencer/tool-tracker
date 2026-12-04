@@ -1,8 +1,7 @@
 name: Deploy testing environment
 
-# Trunk-based: every merge to main deploys to the testing host. Pull requests already ran
-# the full quality suite, so a release is only built, shipped, and checked live. Run it by
-# hand to redeploy or to reset the database.
+# Trunk-based: every merge to main runs the full quality suite, then deploys to the testing
+# host and checks it live. Run it by hand to redeploy or to reset the database.
 on:
   push:
     branches: [main]
@@ -21,10 +20,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Build, deploy, and verify the release
+  quality:
     # Only main is ever deployed; a run started from another branch stops here.
     if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/api-quality.yml
+    secrets:
+      CLEANFORCE_DEPLOY_KEY: ${{ secrets.CLEANFORCE_DEPLOY_KEY }}
+
+  deploy:
+    name: Build, deploy, and verify the release
+    needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:

@@ -8,7 +8,8 @@ import { CommandForm } from './tool-detail-form';
 import { transferCandidates, type ToolDetailState, type ToolPermissions } from './tools-state';
 import { selectedTransferTarget, TransferDestinationPicker, type TransferTarget } from './transfer-picker';
 import { RequestCodeField } from './receipt-proof';
-import { text } from './ui';
+import { calendarDate, dateInput } from './format';
+import { Field, TextArea, text } from './ui';
 
 type Props = { state: ToolDetailState; asset: Model<'AssetView'>; permissions: ToolPermissions };
 
@@ -111,6 +112,7 @@ const actionTitles: Record<string, (t: Model<'AssetView'>) => string> = {
   damage: () => 'Report damage',
   missing: () => 'Report loss',
   found: () => 'Mark found',
+  extend: () => 'Ask for more time',
 };
 
 /** The demo's `detail-action-panel` for the action chosen in the sheet. */
@@ -160,6 +162,13 @@ export function WorkerActionPanel({ state, asset: t, permissions: p }: Props) {
       return message(<p className="detail-action-notice">This problem is already reported.</p>);
     return <ReportPanel state={state} asset={t} permissions={p} title={title} kind={kind} />;
   }
+  if (kind === 'extend') {
+    if (t.holder_membership_id !== c.membership_id)
+      return message(<p className="detail-action-error">Only the person holding the tool can ask for more time.</p>);
+    if (t.pending_extension_until)
+      return message(<p className="detail-action-notice">You already asked for more time.</p>);
+    return <ExtendPanel state={state} asset={t} permissions={p} title={title} />;
+  }
   if (kind === 'found') {
     const incident = incidents.data?.find((item) => item.id === action.slice('found:'.length) && !item.resolved_at);
     if (incidents.isPending) return message(<LoadingState />);
@@ -208,6 +217,7 @@ function RequestPanel({ state, asset: t, title }: PanelProps) {
             request_key: key,
             note: text(form, 'note'),
             unit_code: t.requires_unit_code ? text(form, 'unit_code') : null,
+            expected_return_on: text(form, 'return_on'),
           },
         })
       }
@@ -228,7 +238,46 @@ function RequestPanel({ state, asset: t, title }: PanelProps) {
           presentation="sheet"
         />
       )}
+      <Field
+        className="detail-action-field"
+        label="Return by"
+        name="return_on"
+        type="date"
+        min={dateInput()}
+        required
+        hint="When you expect to bring it back"
+      />
       <CustodyEvidenceFields className="detail-action-field" context="request" showPhoto={false} />
+    </CommandForm>
+  );
+}
+
+/** The holder asks to keep the tool past its due date; a manager of its warehouse decides. */
+function ExtendPanel({ state, asset: t, title }: PanelProps) {
+  const { c, setAction } = state;
+  return (
+    <CommandForm
+      className="detail-action-panel"
+      label="Action details"
+      submitLabel="Ask for more time"
+      onDone={() => setAction('')}
+      submit={(form) =>
+        api.POST('/api/companies/{company_id}/tools/{asset_id}/extensions', {
+          params: { path: { ...c.path, asset_id: t.id } },
+          body: { requested_until: text(form, 'until'), note: text(form, 'note') },
+        })
+      }
+    >
+      <PanelHeading title={title} onClose={() => setAction('')} />
+      <Field
+        className="detail-action-field"
+        label="Keep it until"
+        name="until"
+        type="date"
+        min={t.due_on && t.due_on >= dateInput(1) ? t.due_on : dateInput(1)}
+        required
+      />
+      <TextArea className="detail-action-field" label="Why?" name="note" maxLength={2000} rows={2} />
     </CommandForm>
   );
 }
@@ -299,10 +348,23 @@ function ReportPanel({ state, asset: t, title, kind }: PanelProps & { kind: 'dam
 
 /** Status lines under the hero: a transfer in flight, the member's own request, or disposal. */
 export function WorkerToolNotices({ state, asset: t }: Omit<Props, 'permissions'>) {
-  const { pendingHandoff, requests } = state;
+  const { pendingHandoff, requests, c, action, setAction } = state;
   const ownRequest = requests.data?.[0];
+  const holds = t.holder_membership_id === c.membership_id;
   return (
     <>
+      {holds && t.due_on && (
+        <p className={t.overdue ? 'detail-action-error' : 'detail-action-notice'} role="status">
+          {t.overdue ? `Overdue: it was due back ${calendarDate(t.due_on)}. ` : `Due back ${calendarDate(t.due_on)}. `}
+          {t.pending_extension_until ? (
+            `You asked to keep it until ${calendarDate(t.pending_extension_until)}; waiting for a manager.`
+          ) : action !== 'extend' ? (
+            <button type="button" className="text-button" onClick={() => setAction('extend')}>
+              Ask for more time
+            </button>
+          ) : null}
+        </p>
+      )}
       {t.pending_handoff_id && (
         <p className="detail-action-notice" role="status">
           {pendingHandoff ? `In transfer to ${pendingHandoff.destination_name}. ` : 'In transfer. '}

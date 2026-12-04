@@ -105,7 +105,9 @@ export function useInventoryView() {
           .toLocaleLowerCase()
           .includes(query)),
   );
-  const tone = (tool: Asset) => viewerStatus(tool, c.membership_id).tone;
+  // An overdue tool the viewer holds is still one of theirs.
+  const tone = (tool: Asset) =>
+    tool.holder_membership_id === c.membership_id ? 'with-you' : viewerStatus(tool, c.membership_id).tone;
   const counts = Object.fromEntries(
     (Object.keys(shows) as InventoryShow[]).map((key) => [
       key,

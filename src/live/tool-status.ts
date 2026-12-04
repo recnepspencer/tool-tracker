@@ -2,7 +2,7 @@ import type { Model } from './client';
 import type { StatusTone } from './kit';
 
 type Asset = Pick<Model<'AssetView'>, 'lifecycle' | 'missing' | 'serviceability' | 'holder_membership_id'> &
-  Partial<Pick<Model<'AssetView'>, 'requested_by_name'>>;
+  Partial<Pick<Model<'AssetView'>, 'requested_by_name' | 'overdue'>>;
 
 /**
  * The demo's single tool status. Lifecycle wins, then loss, then condition,
@@ -12,7 +12,8 @@ export function toolStatus(asset: Asset): StatusTone {
   if (asset.lifecycle !== 'active') return 'retired';
   if (asset.missing) return 'lost';
   if (asset.serviceability !== 'serviceable') return 'damaged';
-  if (asset.holder_membership_id) return 'checked-out';
+  // Past the date its holder said they'd bring it back.
+  if (asset.holder_membership_id) return asset.overdue ? 'overdue' : 'checked-out';
   // Someone has asked for it; it isn't free to take until that request is decided.
   return asset.requested_by_name ? 'requested' : 'in-stock';
 }
@@ -21,6 +22,7 @@ export function toolStatus(asset: Asset): StatusTone {
 export const statusLabel: Record<StatusTone, string> = {
   'in-stock': 'In stock',
   requested: 'Requested',
+  overdue: 'Overdue',
   'with-you': 'With you',
   'checked-out': 'Checked out',
   damaged: 'Damaged',
@@ -32,6 +34,7 @@ export const statusLabel: Record<StatusTone, string> = {
 export const workerStatusLabel: Record<StatusTone, string> = {
   'in-stock': 'Available',
   requested: 'Requested',
+  overdue: 'Overdue',
   'with-you': 'With you',
   'checked-out': 'In use',
   damaged: 'Damaged',

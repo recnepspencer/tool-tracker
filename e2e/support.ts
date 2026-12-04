@@ -195,3 +195,14 @@ export async function emailLink(email: string, path: string) {
     .toBe(true);
   return link;
 }
+
+/** A checkout asks when the tool comes back; `days` from today, as the date field expects. */
+export async function fillReturnDate(scope: Page | Locator, days = 3) {
+  const day = new Date();
+  day.setDate(day.getDate() + days);
+  const value = [day.getFullYear(), day.getMonth() + 1, day.getDate()]
+    .map((part) => String(part).padStart(2, '0'))
+    .join('-');
+  await scope.getByLabel('Return by').fill(value);
+  return value;
+}

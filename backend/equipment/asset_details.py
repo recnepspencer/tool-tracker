@@ -5,6 +5,7 @@ ASSET_DETAIL_FIELDS = (
     "acquisition_date",
     "acquisition_cost",
     "notes",
+    "storage_location",
 )
 
 

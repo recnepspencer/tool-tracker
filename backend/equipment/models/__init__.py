@@ -1,5 +1,5 @@
 from .catalog import ToolAsset, ToolCategory, ToolModel, Warehouse
-from .custody import AssetIncident, CustodyPeriod
+from .custody import AssetIncident, CustodyPeriod, ReturnExtension
 from .evidence import (
     HandoffAttachment,
     IncidentAttachment,
@@ -25,6 +25,7 @@ __all__ = [
     "Warehouse",
     "AssetIncident",
     "CustodyPeriod",
+    "ReturnExtension",
     "ToolRequest",
     "HandoffAttachment",
     "IncidentAttachment",

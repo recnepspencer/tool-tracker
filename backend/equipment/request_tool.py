@@ -1,6 +1,7 @@
 from backend_platform.api import conflict, not_found
 from backend_platform.audit import AuditActor, AuditSubject, build_audit_event, record_audit_event
 from django.db import transaction
+from django.utils import timezone
 
 from companies.access import require_member
 
@@ -10,7 +11,9 @@ from .queries import assets_with_availability, unavailable_reason
 
 
 @transaction.atomic
-def request_tool(*, identity, company_id, asset_id, request_key, note, unit_code=None):
+def request_tool(
+    *, identity, company_id, asset_id, request_key, note, unit_code=None, expected_return_on=None
+):
     # Global write order for this slice: membership, asset, warehouse.
     # Future role/access writers lock their membership; custody/condition writers
     # lock their asset. Requests never modify custody or claim a reservation.
@@ -56,6 +59,8 @@ def request_tool(*, identity, company_id, asset_id, request_key, note, unit_code
             code="request_already_open",
             detail={"request_id": str(existing.id)},
         )
+    if expected_return_on and expected_return_on < timezone.localdate():
+        raise conflict("Pick a return date from today on.", code="return_date_past")
     result = ToolRequest.objects.create(
         company_id=company_id,
         requester=member,
@@ -63,6 +68,7 @@ def request_tool(*, identity, company_id, asset_id, request_key, note, unit_code
         source_custody_id=asset.current_custody_id,
         request_key=request_key,
         note=note,
+        expected_return_on=expected_return_on,
     )
     actor_id = identity.actor_user_id or identity.user_id
     record_audit_event(

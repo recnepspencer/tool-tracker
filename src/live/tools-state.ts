@@ -35,7 +35,7 @@ export function useChoice<T extends string>(initial: T) {
   return [value, setValue] as const;
 }
 
-const workerActions = ['request', 'transfer', 'damage', 'missing'];
+const workerActions = ['request', 'transfer', 'damage', 'missing', 'extend'];
 const controlActions = [
   'edit',
   'transfer',
