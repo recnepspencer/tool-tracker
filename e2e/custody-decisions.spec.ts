@@ -9,15 +9,10 @@ async function requestTool(worker: Page, fixture: Fixture) {
   await expect(worker.getByRole('form', { name: 'Action details', exact: true })).toHaveCount(0);
   await expect(worker.getByText('Requested from Main warehouse. Waiting for review.', { exact: false })).toBeVisible();
 }
-const requestButtons = { reject: 'Decline', withdraw: 'Withdraw request', approve: 'Release' };
-// A released request shows in the queue as its pickup, which the requester can still withdraw.
-async function requestDecision(
-  actor: Page,
-  decision: keyof typeof requestButtons,
-  row: 'request' | 'pickup' = 'request',
-) {
+const requestButtons = { reject: 'Decline', withdraw: 'Withdraw request', approve: 'Approve' };
+async function requestDecision(actor: Page, decision: keyof typeof requestButtons) {
   await actor.goto('/app/operations');
-  await actor.getByRole('button', { name: `Review ${row} for Hammer drill`, exact: true }).click();
+  await actor.getByRole('button', { name: 'Review request for Hammer drill', exact: true }).click();
   const dialog = actor.getByRole('dialog', { name: 'Review Hammer drill', exact: true });
   await dialog.getByLabel('Note', { exact: true }).fill(`Decision: ${decision}`);
   await dialog.getByRole('button', { name: requestButtons[decision], exact: true }).click();
@@ -88,10 +83,7 @@ async function requestScenario(page: Page, browser: Browser, role: string) {
 }
 
 for (const role of ['admin', 'manager', 'warehouse']) {
-  test(`${role} rejects, sees withdrawals and a withdrawn release without moving custody`, async ({
-    page,
-    browser,
-  }) => {
+  test(`${role} rejects and sees withdrawals without moving custody`, async ({ page, browser }) => {
     const { fixture, worker, reviewer, custody, initial, close } = await requestScenario(page, browser, role);
     try {
       await requestTool(worker, fixture);
@@ -100,12 +92,6 @@ for (const role of ['admin', 'manager', 'warehouse']) {
       await requestTool(worker, fixture);
       await requestDecision(worker, 'withdraw');
       expect(await custody()).toEqual(initial);
-      await requestTool(worker, fixture);
-      await requestDecision(reviewer, 'approve');
-      expect(await custody()).toEqual(initial);
-      await requestDecision(worker, 'withdraw', 'pickup');
-      expect((await (await page.request.get(`${fixture.base}/handoffs`)).json()).items).toEqual([]);
-      expect(await custody()).toEqual(initial);
       await reviewer.goto('/app/operations?history=true');
       await expect(reviewer.getByText('“Decision: reject”', { exact: true })).toBeVisible();
     } finally {
@@ -113,19 +99,14 @@ for (const role of ['admin', 'manager', 'warehouse']) {
     }
   });
 
-  test(`${role} releases a tool the worker declines, then one the worker actually receives`, async ({
-    page,
-    browser,
-  }) => {
+  test(`${role} approves a request and the worker holds the tool at once`, async ({ page, browser }) => {
     const { fixture, worker, reviewer, member, custody, initial, close } = await requestScenario(page, browser, role);
     try {
+      expect(initial).toHaveLength(1);
       await requestTool(worker, fixture);
       await requestDecision(reviewer, 'approve');
-      await handoffDecision(worker, 'decline');
-      expect(await custody()).toEqual(initial);
-      await requestTool(worker, fixture);
-      await requestDecision(reviewer, 'approve');
-      await handoffDecision(worker, 'accept');
+      // Approval is the handover: no pickup is left for the worker to accept.
+      expect((await (await page.request.get(`${fixture.base}/handoffs?pending=true`)).json()).items).toEqual([]);
       const received = await custody();
       expect(received).toHaveLength(2);
       expect(received[0]).toMatchObject({
@@ -137,7 +118,7 @@ for (const role of ['admin', 'manager', 'warehouse']) {
         fixture.warehouse.id,
       );
       await reviewer.goto('/app/operations?history=true');
-      await expect(reviewer.getByText('Picked up', { exact: true })).toBeVisible();
+      await expect(reviewer.getByText('Handed over', { exact: true })).toBeVisible();
     } finally {
       await close();
     }

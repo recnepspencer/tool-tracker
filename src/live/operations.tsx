@@ -24,7 +24,9 @@ export function OperationsPage() {
   const photo = (assetId: string) => photoSrc(queue.c.company_id, queue.photo(assetId));
   const act = (entry: QueueEntry, action: QueueAction) => {
     if (action === 'approve' || action === 'reject' || action === 'withdraw') {
-      if (entry.request) void quick.decideRequest(entry.request, action);
+      // Approving hands a coded tool over, so the review dialog asks for its code first.
+      if (action === 'approve' && entry.request?.requires_unit_code) queue.openReview(entry.key);
+      else if (entry.request) void quick.decideRequest(entry.request, action);
     } else if (entry.handoff) {
       // A coded tool is accepted in the review dialog, where its code is asked for.
       if (action === 'accept' && entry.handoff.requires_unit_code) queue.openReview(entry.key);
@@ -140,6 +142,7 @@ export function OperationsPage() {
         <RequestReviewDialog
           key={queue.review}
           request={queue.reviewRequest}
+          asset={queue.asset(queue.reviewRequest.asset_id)}
           entry={queue.reviewEntry}
           toolName={queue.reviewTool}
           onClose={() => queue.openReview('')}

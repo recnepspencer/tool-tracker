@@ -217,6 +217,7 @@ function RequestReviewDialog({ review }: { review: RequestReviewState }) {
       </div>
       {request.reason && <p className="jobs-muted">“{request.reason}”</p>}
       <TextAreaField
+        rows={1}
         label="Decision note"
         value={note}
         onChange={setNote}

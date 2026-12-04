@@ -412,6 +412,17 @@
             "title": "Requestable",
             "type": "boolean"
           },
+          "requested_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By Name"
+          },
           "requires_unit_code": {
             "title": "Requires Unit Code",
             "type": "boolean"
@@ -532,6 +543,7 @@
           "responsible_warehouse_id",
           "responsible_warehouse_name",
           "pending_handoff_id",
+          "requested_by_name",
           "registration_photo_id"
         ],
         "title": "AssetView",
@@ -3328,27 +3340,6 @@
         "title": "ModelView",
         "type": "object"
       },
-      "NoteInput": {
-        "additionalProperties": false,
-        "properties": {
-          "expected_revision": {
-            "minimum": 1,
-            "title": "Expected Revision",
-            "type": "integer"
-          },
-          "note": {
-            "default": "",
-            "maxLength": 2000,
-            "title": "Note",
-            "type": "string"
-          }
-        },
-        "required": [
-          "expected_revision"
-        ],
-        "title": "NoteInput",
-        "type": "object"
-      },
       "OwnershipInput": {
         "additionalProperties": false,
         "properties": {
@@ -4733,6 +4724,10 @@
             "title": "Requester Name",
             "type": "string"
           },
+          "requires_unit_code": {
+            "title": "Requires Unit Code",
+            "type": "boolean"
+          },
           "revision": {
             "title": "Revision",
             "type": "integer"
@@ -4779,7 +4774,8 @@
           "decision_note",
           "source_warehouse_id",
           "requester_name",
-          "requester_eligible"
+          "requester_eligible",
+          "requires_unit_code"
         ],
         "title": "RequestView",
         "type": "object"
@@ -8965,7 +8961,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NoteInput"
+                "$ref": "#/components/schemas/ReceiptInput"
               }
             }
           },

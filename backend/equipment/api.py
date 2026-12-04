@@ -47,6 +47,7 @@ class AssetView(Schema):
     responsible_warehouse_id: UUID
     responsible_warehouse_name: str
     pending_handoff_id: UUID | None
+    requested_by_name: str | None
     registration_photo_id: UUID | None
 
 
@@ -81,6 +82,12 @@ class RequestView(Schema):
     source_warehouse_id: UUID | None
     requester_name: str
     requester_eligible: bool
+    # Approving hands the tool over, so the approver confirms its code when the model asks.
+    requires_unit_code: bool
+
+    @staticmethod
+    def resolve_requires_unit_code(obj):
+        return obj.asset.tool_model.requires_unit_code
 
     @staticmethod
     def resolve_source_warehouse_id(obj):

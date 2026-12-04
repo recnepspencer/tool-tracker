@@ -79,6 +79,7 @@ export function HandoffReviewDialog({
       </div>
       {(receiving || cancelling || voidAllowed || withdraw) && (
         <TextAreaField
+          rows={1}
           label="Note"
           hint={voidAllowed && !receiving && !cancelling ? 'Required to stop it' : undefined}
           value={decision.note}

@@ -6,7 +6,7 @@ import { Button, ToolPhoto, cx } from './kit';
 import type { HistoryEntry, QueueAction, QueueEntry, QueueKind } from './queue-groups';
 
 export const actionLabels: Record<QueueAction, string> = {
-  approve: 'Release',
+  approve: 'Approve',
   reject: 'Decline',
   accept: 'Accept',
   decline: 'Decline',

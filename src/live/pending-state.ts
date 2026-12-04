@@ -47,7 +47,7 @@ export function pendingDirectionLabel(item: PendingItem) {
 }
 
 export function pendingStatusLabel(item: PendingItem) {
-  if (item.variant === 'request') return `Waiting for ${item.otherParty} to release it`;
+  if (item.variant === 'request') return `Waiting for ${item.otherParty} to approve it`;
   return item.variant === 'incoming'
     ? `${item.otherParty} sent this tool to you`
     : `Waiting for ${item.otherParty} to accept`;

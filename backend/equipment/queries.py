@@ -31,6 +31,12 @@ def assets_with_availability(company_id):
                     "id"
                 )[:1]
             ),
+            # Whoever asked first for a tool still in the warehouse; it isn't free to take.
+            requested_by_name=Subquery(
+                ToolRequest.objects.filter(asset_id=OuterRef("pk"), status="pending")
+                .order_by("requested_at")
+                .values("requester__person__preferred_name")[:1]
+            ),
             warehouse_archived_at=Subquery(custody.values("holder_warehouse__archived_at")[:1]),
             is_missing=Exists(missing),
         )
@@ -138,6 +144,7 @@ def asset_view(asset, *, sensitive=False, viewer_id=None):
         "responsible_warehouse_id": asset.responsible_warehouse_id,
         "responsible_warehouse_name": asset.responsible_warehouse.name,
         "pending_handoff_id": asset.pending_handoff_id,
+        "requested_by_name": asset.requested_by_name if asset.warehouse_id else None,
         "registration_photo_id": asset.registration_photo_id,
     }
 

@@ -293,12 +293,18 @@ export function useQueueDecision() {
     busy,
     error,
     setError,
-    decideRequest: (request: Request, action: RequestAction, onDone?: () => void) =>
+    /** `receipt` supplies the code or photo that handing over a coded tool needs. */
+    decideRequest: (
+      request: Request,
+      action: RequestAction,
+      onDone?: () => void,
+      receipt?: () => Promise<{ unit_code?: string; photo_id?: string }>,
+    ) =>
       run(
-        () =>
+        async () =>
           api.POST('/api/companies/{company_id}/tool-requests/{request_id}/{action}', {
             params: { path: { ...c.path, request_id: request.id, action } },
-            body: { expected_revision: request.revision, note: note.trim() },
+            body: { expected_revision: request.revision, note: note.trim(), ...(receipt ? await receipt() : {}) },
           }),
         onDone,
       ),

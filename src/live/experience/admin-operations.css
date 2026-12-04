@@ -704,3 +704,15 @@
     padding: var(--space-20) var(--space-16) var(--space-32);
   }
 }
+
+/* A required unit code beside the tool name, in the label's own type. */
+.experience .inventory-code {
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  color: var(--ink);
+  font: var(--font-mono-sm);
+  letter-spacing: var(--tracking-eyebrow);
+  margin-left: var(--space-7);
+  padding: 0 var(--space-5);
+  vertical-align: middle;
+}
