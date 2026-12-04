@@ -60,6 +60,8 @@ def record_summary(asset):
         "manufacturer": asset.tool_model.manufacturer,
         "model_number": asset.tool_model.model_number,
         "serial_number": asset.serial_number or None,
+        # Every tool has its own code, so it tells two records of one model apart.
+        "unit_code": asset.unit_code,
         "registration_photo_id": asset.registration_photo_id,
         "registered_at": asset.registered_at,
         "holder_name": holder,

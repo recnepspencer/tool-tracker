@@ -20,9 +20,14 @@ const statusLabels = {
   linked: 'Matched to existing equipment',
 };
 
+/**
+ * Equipment foremen found in the field that isn't registered yet. The Queue shows managers the reports to
+ * review (`managerOnly`); My tools shows each person only the reports they sent, and only when there are some.
+ */
 export function EquipmentReports({ managerOnly = false }: { managerOnly?: boolean }) {
   const c = useCompany();
   const manager = c.can('tools.manage');
+  const reviewing = managerOnly && manager;
   const [showSettled, setShowSettled] = useState(false);
   const query = useQuery({
     queryKey: [c.company_id, 'equipment-submissions'],
@@ -42,18 +47,20 @@ export function EquipmentReports({ managerOnly = false }: { managerOnly?: boolea
   if (query.isPending) return <LoadingState label="Loading reported equipment…" />;
   if (query.error)
     return <ErrorState message="Reported equipment could not be loaded." onRetry={() => void query.refetch()} />;
-  const reports = (query.data ?? []).filter(
-    (report) => !manager || showSettled || ['pending', 'clarification'].includes(report.status),
+  const reports = (query.data ?? []).filter((report) =>
+    reviewing
+      ? showSettled || ['pending', 'clarification'].includes(report.status)
+      : report.reporter_id === c.membership_id,
   );
-  if (!manager && !reports.length) return null;
+  if (!reviewing && !reports.length) return null;
   return (
     <SettingsCard
-      title={manager ? 'Equipment collection review' : 'Reported equipment'}
+      title={reviewing ? 'Equipment collection review' : 'Reported equipment'}
       description={
-        manager ? 'Equipment foremen reported from the field.' : 'Equipment you reported for a manager to review.'
+        reviewing ? 'Equipment foremen reported from the field.' : 'Equipment you reported for a manager to review.'
       }
     >
-      {manager && (
+      {reviewing && (
         <label>
           <input type="checkbox" checked={showSettled} onChange={(event) => setShowSettled(event.target.checked)} />{' '}
           Include reviewed submissions
@@ -91,7 +98,7 @@ export function EquipmentReports({ managerOnly = false }: { managerOnly?: boolea
               View registered equipment
             </Link>
           )}
-          {!manager && report.status === 'clarification' && (
+          {!reviewing && report.status === 'clarification' && (
             <CommandForm
               label="Send clarification"
               submit={(form) =>
@@ -104,7 +111,7 @@ export function EquipmentReports({ managerOnly = false }: { managerOnly?: boolea
               <TextArea label="Your reply" name="reply" required maxLength={4000} />
             </CommandForm>
           )}
-          {manager && ['pending', 'clarification'].includes(report.status) && (
+          {reviewing && ['pending', 'clarification'].includes(report.status) && (
             <details>
               <summary>Review submission</summary>
               <EquipmentReview report={report} />

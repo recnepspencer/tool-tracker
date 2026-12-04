@@ -83,6 +83,7 @@ export const availableOutcomes = (item: Case) =>
 /** "Serial 12-345 · registered Oct 22, 2026" */
 export const recordIdentity = (record: CaseRecord) =>
   [
+    ...(record.unit_code ? [`Code ${record.unit_code}`] : []),
     record.serial_number ? `Serial ${record.serial_number}` : 'No serial',
     `registered ${formatDate(record.registered_at)}`,
   ].join(' · ');

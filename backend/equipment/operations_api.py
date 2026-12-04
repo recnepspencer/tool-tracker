@@ -317,6 +317,7 @@ class ReconciliationRecordView(Schema):
     manufacturer: str
     model_number: str
     serial_number: str | None
+    unit_code: str | None
     registration_photo_id: UUID | None
     registered_at: datetime
     holder_name: str | None

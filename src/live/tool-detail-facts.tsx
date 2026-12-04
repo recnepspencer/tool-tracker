@@ -74,10 +74,12 @@ export function ToolFacts({
       <Fact label="Responsible warehouse">{t.responsible_warehouse_name}</Fact>
       {!t.requires_unit_code && t.unit_code && <Fact label="Code">{t.unit_code}</Fact>}
       {sensitive && <Fact label="Serial">{t.serial_number || 'Not recorded'}</Fact>}
-      <Fact label="Condition">
-        {conditionLabels[t.serviceability]}
-        {t.missing && ' · Missing'}
-      </Fact>
+      {t.lifecycle !== 'disposed' && (
+        <Fact label="Condition">
+          {conditionLabels[t.serviceability]}
+          {t.missing && ' · Missing'}
+        </Fact>
+      )}
       <Fact label="Lifecycle">{lifecycleLabels[t.lifecycle]}</Fact>
       <Fact label="Last moved">{t.custody_started_at ? formatStamp(t.custody_started_at) : 'Not recorded'}</Fact>
       {sensitive && <Fact label="Purchase price">{purchasePrice(t)}</Fact>}

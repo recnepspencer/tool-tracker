@@ -88,9 +88,9 @@ for (const role of ['admin', 'manager', 'warehouse'])
         'href',
         '/app/reconciliations',
       );
-      await expect(opening.getByRole('combobox', { name: 'What’s wrong?', exact: true })).toContainText(
-        'Someone else has it',
-      );
+      // Nothing is pre-chosen, so the case can't be opened until the problem is picked.
+      await expect(opening.getByRole('button', { name: 'Open case', exact: true })).toBeDisabled();
+      await chooseOption(opening, 'What’s wrong?', 'custody_dispute');
       await opening
         .getByLabel('Details', { exact: true })
         .fill('Warehouse inventory confirms the ended employee returned this tool');

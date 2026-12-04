@@ -2993,6 +2993,8 @@ export interface components {
       revision: number;
       /** Serial Number */
       serial_number: string | null;
+      /** Unit Code */
+      unit_code: string | null;
     };
     /**
      * ReconciliationResolution
