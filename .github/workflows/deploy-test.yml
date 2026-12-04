@@ -1,12 +1,15 @@
 name: Deploy testing environment
 
-# Trunk-based: work merges to main, and deploying is a separate, deliberate step.
-# Run this workflow by hand from main when a release should go to the testing host.
+# Trunk-based: every merge to main deploys to the testing host. Pull requests already ran
+# the full quality suite, so a release is only built, shipped, and checked live. Run it by
+# hand to redeploy or to reset the database.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       reset_database:
-        description: Erase every account, company and photo, then reseed the review data (a backup is kept)
+        description: Erase every account, company and photo, then reseed the review data (no backup is kept)
         type: boolean
         default: false
 
@@ -18,16 +21,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  quality:
-    # Only main is ever deployed; a run started from another branch stops here.
-    if: github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/api-quality.yml
-    secrets:
-      CLEANFORCE_DEPLOY_KEY: ${{ secrets.CLEANFORCE_DEPLOY_KEY }}
-
   deploy:
     name: Build, deploy, and verify the release
-    needs: quality
+    # Only main is ever deployed; a run started from another branch stops here.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:

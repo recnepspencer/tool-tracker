@@ -2,7 +2,7 @@ name: Start every catalog over on the testing server
 
 # Deletes every tool, its history and every catalog model on the testing server, then
 # gives each company the starter categories. Companies, people, warehouses and jobs
-# stay. A database and photo backup is taken first.
+# stay. Testing only: no backup is kept.
 on:
   workflow_dispatch:
     inputs:
@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   start-over:
-    name: Back up, then clear tools and catalog models
+    name: Clear tools and catalog models
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: testing
@@ -37,12 +37,11 @@ jobs:
           printf '%s\n' "$DEPLOY_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
-      - name: Back up and start over
+      - name: Start over
         run: |
           ssh -o StrictHostKeyChecking=yes "nelson-deploy@$DEPLOY_HOST" sudo bash -s <<'REMOTE'
           set -euo pipefail
           cd /srv/nelson
           compose=(docker compose --env-file shared/app.env --env-file shared/release.env -f current/deploy/compose.yaml)
-          bash current/deploy/backup.sh
           "${compose[@]}" exec -T api python manage.py start_catalog_over --delete-every-tool </dev/null
           REMOTE

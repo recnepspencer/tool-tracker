@@ -13,7 +13,7 @@ from pydantic import Field, field_validator, model_validator
 from companies.access import capabilities, require_member
 from config.contracts import CommandInput, PageInput, RevisionInput, paginate
 
-from . import condition, handoffs, reconciliation, request_decisions
+from . import condition, handoffs, reconciliation, recovery, request_decisions
 from .api import AssetView, RequestView
 from .models import (
     AssetIncident,
@@ -210,6 +210,19 @@ class ServicePage(Schema):
 
 class LifecycleInput(ReasonInput):
     lifecycle: Literal["active", "retired", "disposed"]
+
+
+class RecoveryInput(NoteInput):
+    """Take a tool back into its warehouse, hand a found one to whoever has it, or write it off."""
+
+    outcome: Literal["take_back", "found_with", "write_off"]
+    membership_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def holder_for_found(self):
+        if (self.outcome == "found_with") != (self.membership_id is not None):
+            raise ValueError("Name who has the tool only when it was found with someone.")
+        return self
 
 
 class LifecycleView(Schema):
@@ -536,6 +549,12 @@ def lifecycle_change(request: HttpRequest, company_id: UUID, asset_id: UUID, dat
     return asset_view(assets_with_availability(company_id).get(pk=asset.pk), sensitive=True)
 
 
+@csrf_protect
+def tool_recover(request: HttpRequest, company_id: UUID, asset_id: UUID, data: RecoveryInput):
+    asset = recovery.recover_tool(current_identity(request), company_id, asset_id, data)
+    return asset_view(assets_with_availability(company_id).get(pk=asset.pk), sensitive=True)
+
+
 def lifecycle_history(
     request: HttpRequest, company_id: UUID, asset_id: UUID, page: Query[PageInput]
 ):
@@ -662,6 +681,13 @@ define_http_endpoint(
     method="post",
     path="/companies/{company_id}/tools/{asset_id}/lifecycle",
     endpoint=lifecycle_change,
+    response=AssetView,
+)
+define_http_endpoint(
+    router,
+    method="post",
+    path="/companies/{company_id}/tools/{asset_id}/recover",
+    endpoint=tool_recover,
     response=AssetView,
 )
 define_http_endpoint(

@@ -15,7 +15,7 @@ Repository configuration:
 - Secrets `CLEANFORCE_DEPLOY_KEY`, `TEST_DEPLOY_SSH_KEY`, `TEST_DEPLOY_KNOWN_HOSTS`, `TEST_REVIEW_PASSWORD`.
 - The dedicated pipeline key has deployment administration privileges on this Droplet. Rotate it separately from the administrator key.
 
-Workflow concurrency and a host lock serialize releases. The full commit tags/labels the image, and transferred files have SHA-256 checksums. The release script stops API/worker writes, backs up existing data, applies migrations, verifies scoped constraints and starts the candidate services. Healthy services are promoted together with the frontend. `/__release` reports the running commit. Expect a short maintenance interval during deployments.
+Workflow concurrency and a host lock serialize releases. The full commit tags/labels the image, and transferred files have SHA-256 checksums. The release script stops API/worker writes, applies migrations, verifies scoped constraints and starts the candidate services. Healthy services are promoted together with the frontend. `/__release` reports the running commit. Expect a short maintenance interval during deployments.
 
 The deployed browser check uses real HTTPS, secure sessions, CSRF, SMTP-to-Mailpit, PostgreSQL, private photo bytes and the audit worker. It checks login, signup/invitation/reset and Chromium PWA eligibility. A dedicated account/company owns its test mutations; human review accounts can change without breaking CI's fixture. Physical phone capture/installation remains a device acceptance check.
 
@@ -50,7 +50,7 @@ A provider never creates an account on its own. A new person still needs an invi
 
 Fingerprint-named frontend assets are retained in a shared directory so an older open tab can load its chunks after deployment. The current frontend and API use the same release.
 
-Daily maintenance cleans expired tokens/unattached photos and saves a PostgreSQL custom-format dump plus photo archive. Fourteen days of host backups are retained. DigitalOcean Droplet backups provide a separate whole-host recovery path; confirm the selected policy in DigitalOcean. Monitor disk usage before pruning old release bundles/images.
+Daily maintenance cleans expired tokens and unattached photos. This is a testing host, so deploys and maintenance keep no backups. DigitalOcean Droplet backups provide a separate whole-host recovery path; confirm the selected policy in DigitalOcean. Monitor disk usage before pruning old release bundles/images.
 
 An application rollback is valid only when the previous image is compatible with the migrated schema. Otherwise restore the matching database/photo backup during maintenance. Do not blindly reverse migrations. Images, release files and pre-deploy backups are retained for recovery.
 

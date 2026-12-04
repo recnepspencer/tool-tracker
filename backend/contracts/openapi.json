@@ -4469,6 +4469,50 @@
         "title": "ReconciliationView",
         "type": "object"
       },
+      "RecoveryInput": {
+        "additionalProperties": false,
+        "description": "Take a tool back into its warehouse, hand a found one to whoever has it, or write it off.",
+        "properties": {
+          "expected_revision": {
+            "minimum": 1,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "membership_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Membership Id"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Note",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "take_back",
+              "found_with",
+              "write_off"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expected_revision",
+          "outcome"
+        ],
+        "title": "RecoveryInput",
+        "type": "object"
+      },
       "RegistrationInput": {
         "additionalProperties": false,
         "properties": {
@@ -9536,6 +9580,59 @@
           }
         },
         "summary": "Case Open",
+        "tags": [
+          "equipment operations"
+        ]
+      }
+    },
+    "/api/companies/{company_id}/tools/{asset_id}/recover": {
+      "post": {
+        "operationId": "equipment_operations_api_tool_recover",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Asset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoveryInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Tool Recover",
         "tags": [
           "equipment operations"
         ]

@@ -32,16 +32,38 @@ export function ToolDrawerActions({ state, asset: t, permissions: p }: Props) {
     ...(p.stewardship ? [{ key: 'stewardship', label: 'Change warehouse' }] : []),
     ...(p.reconcile ? [{ key: 'reconcile', label: 'Open reconciliation case' }] : []),
   ];
-  const primary = p.restore
-    ? { key: 'restore', label: 'Restore to stock' }
-    : transfer
-      ? { key: 'transfer', label: 'Transfer tool' }
-      : null;
+  if (p.takeBack && p.restore) more.unshift({ key: 'restore', label: 'Mark repaired' });
+  const primary = p.takeBack
+    ? { key: 'recover:take_back', label: 'Take back into warehouse' }
+    : p.restore
+      ? { key: 'restore', label: 'Mark repaired' }
+      : transfer
+        ? { key: 'transfer', label: 'Transfer tool' }
+        : null;
   const flagDamage = p.report && !p.damageOpen;
   const flagLoss = p.report && !p.missingOpen;
-  if (!p.edit && !primary && !flagDamage && !flagLoss && !more.length && !p.lifecycle) return null;
+  if (!p.edit && !primary && !flagDamage && !flagLoss && !more.length && !p.lifecycle && !p.settleLoss) return null;
   return (
     <div className="inventory-drawer__actions">
+      {p.settleLoss && (
+        <section className="inventory-drawer__lost" aria-label="Lost tool">
+          <strong>Lost</strong>
+          <p>
+            {t.holder_name ? `Still on ${t.holder_name}’s record until you settle it.` : 'Settle it once you know.'}
+          </p>
+          <div className="inventory-drawer__action-row">
+            <Button disabled={busy} onClick={() => setAction('recover:take_back')}>
+              Found, in the warehouse
+            </Button>
+            <Button variant="secondary" disabled={busy} onClick={() => setAction('recover:found_with')}>
+              Found with someone
+            </Button>
+          </div>
+          <Button variant="danger" disabled={busy} onClick={() => setAction('recover:write_off')}>
+            Write off
+          </Button>
+        </section>
+      )}
       {(p.edit || primary) && (
         <div className="inventory-drawer__action-row">
           {p.edit && (
@@ -125,6 +147,10 @@ export function ToolDrawerDialog(props: Props) {
   if (action === 'stewardship' && p.stewardship) return <StewardshipDialog {...props} />;
   if (action === 'reconcile' && p.reconcile) return <ReconcileDialog {...props} />;
   if (action === 'transfer' && p.transfer && !t.pending_handoff_id) return <TransferDialog {...props} />;
+  if (action === 'recover:take_back' && (p.takeBack || p.settleLoss))
+    return <RecoverDialog {...props} outcome="take_back" />;
+  if ((action === 'recover:found_with' || action === 'recover:write_off') && p.settleLoss)
+    return <RecoverDialog {...props} outcome={action === 'recover:found_with' ? 'found_with' : 'write_off'} />;
   if (action.startsWith('found:') && p.manages) {
     const incident = state.incidents.data?.find(
       (item) => item.id === action.slice('found:'.length) && !item.resolved_at && item.kind === 'missing',
@@ -245,8 +271,8 @@ function ServiceDialog({ state, asset: t, restore }: Props & { restore: boolean 
   const close = () => state.setAction('');
   return (
     <DecisionDialog
-      label={`${restore ? 'Restore' : 'Record service for'} ${t.name}`}
-      title={restore ? 'Restore to stock' : 'Record service'}
+      label={`${restore ? 'Mark repaired:' : 'Record service for'} ${t.name}`}
+      title={restore ? 'Mark repaired' : 'Record service'}
       description={
         restore
           ? 'Record the repair or inspection that puts this tool back in service.'
@@ -255,7 +281,7 @@ function ServiceDialog({ state, asset: t, restore }: Props & { restore: boolean 
       onClose={close}
     >
       <CommandForm
-        submitLabel={restore ? 'Restore to stock' : 'Save service record'}
+        submitLabel={restore ? 'Mark repaired' : 'Save service record'}
         onCancel={close}
         onDone={() => {
           photo.clear();
@@ -478,6 +504,78 @@ function FoundDialog({ state, asset: t, incident }: Props & { incident: Model<'I
       >
         <div className="operations-form">
           <TextArea label="Where was it found?" name="note" required maxLength={2000} rows={3} />
+        </div>
+      </CommandForm>
+    </DecisionDialog>
+  );
+}
+
+const recoverCopy = {
+  take_back: {
+    title: 'Take back into warehouse',
+    submit: 'Take it back',
+    note: 'Note',
+  },
+  found_with: {
+    title: 'Found with someone',
+    submit: 'Give it to them',
+    note: 'Where was it found?',
+  },
+  write_off: {
+    title: 'Write off',
+    submit: 'Write it off',
+    note: 'Why is it being written off?',
+  },
+} as const;
+
+/** Take a tool back, hand a found one to whoever has it, or write a lost one off. It happens at once. */
+function RecoverDialog({ state, asset: t, outcome }: Props & { outcome: 'take_back' | 'found_with' | 'write_off' }) {
+  const close = () => state.setAction('');
+  const copy = recoverCopy[outcome];
+  const people = (state.refs.people.data ?? []).filter(
+    (person) => person.access_state === 'active' && !person.ended_at,
+  );
+  const warehouse = t.responsible_warehouse_name;
+  const description =
+    outcome === 'take_back'
+      ? t.missing
+        ? `It's back at ${warehouse}. This closes the lost report.`
+        : `${t.holder_name ?? 'The holder'} no longer has it: it's back at ${warehouse} now.`
+      : outcome === 'found_with'
+        ? 'It moves to them right away and the lost report closes.'
+        : `It leaves inventory for good. Its history keeps ${t.holder_name ? `that ${t.holder_name} had it last` : 'where it was last'}.`;
+  return (
+    <DecisionDialog label={`${copy.title}: ${t.name}`} title={copy.title} description={description} onClose={close}>
+      <CommandForm
+        submitLabel={copy.submit}
+        submitVariant={outcome === 'write_off' ? 'danger' : undefined}
+        onCancel={close}
+        onDone={close}
+        submit={(form) =>
+          api.POST('/api/companies/{company_id}/tools/{asset_id}/recover', {
+            params: { path: state.path },
+            body: {
+              expected_revision: t.revision,
+              outcome,
+              membership_id: outcome === 'found_with' ? text(form, 'membership') : null,
+              note: text(form, 'note'),
+            },
+          })
+        }
+      >
+        <div className="operations-form">
+          {outcome === 'found_with' &&
+            (state.refs.people.isPending ? (
+              <LoadingState label="Loading people…" />
+            ) : (
+              <SelectField
+                label="Who has it?"
+                name="membership"
+                required
+                options={people.map((person) => ({ value: person.id, label: person.preferred_name }))}
+              />
+            ))}
+          <TextArea label={copy.note} name="note" required={outcome === 'write_off'} maxLength={2000} rows={2} />
         </div>
       </CommandForm>
     </DecisionDialog>

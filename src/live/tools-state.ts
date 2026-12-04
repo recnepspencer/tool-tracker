@@ -217,6 +217,10 @@ export function toolPermissions(state: ToolDetailState, t: Model<'AssetView'>) {
     edit: c.can('tools.manage'),
     stewardship: c.can('tools.manage'),
     reconcile: c.can('reconciliation.manage') && t.lifecycle !== 'disposed',
+    // A manager pulls a held tool back into its warehouse at once, with nothing for the holder to accept.
+    takeBack: manages && t.lifecycle !== 'disposed' && t.warehouse_id === null && !t.missing,
+    // A lost tool is settled by its warehouse: found there, found with someone, or written off.
+    settleLoss: manages && t.lifecycle !== 'disposed' && t.missing,
   };
 }
 
